@@ -1,0 +1,180 @@
+/* Dhikr Farm — Offline-First PWA Service Worker */
+const SHELL_CACHE = "dhikr-farm-shell-v4";
+const RUNTIME_CACHE = "dhikr-farm-runtime-v1";
+
+const PRECACHE_URLS = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./manifest.webmanifest",
+  "./favicon.png",
+  "./js/data.js",
+  "./js/storage.js",
+  "./js/sound.js",
+  "./js/sprites.js",
+  "./js/farm-home.js",
+  "./js/planting-field.js",
+  "./js/salah.js",
+  "./js/quran.js",
+  "./js/app.js",
+  "./assets/Gate.png",
+  "./assets/grass.png",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
+  "./assets/processed/terrain-base.jpg",
+  "./assets/processed/atlas_bench.png",
+  "./assets/processed/atlas_cottage.png",
+  "./assets/processed/atlas_grand_oak.png",
+  "./assets/processed/atlas_lamp.png",
+  "./assets/processed/atlas_mosque.png",
+  "./assets/processed/atlas_pavilion.png",
+  "./assets/processed/atlas_stone_ring.png",
+  "./assets/processed/obj_pergola.png",
+  "./assets/processed/tree_cypress.png",
+  "./assets/processed/tree_golden.png",
+  "./assets/processed/tree_jasmine.png",
+  "./assets/processed/tree_olive.png",
+  "./assets/processed/tree_palm.png",
+  "./assets/processed/tree_pomegranate.png",
+  "./assets/processed/tree_sunflower.png",
+  "./assets/processed/sister_portrait.png",
+  "./assets/processed/sister_sit.png",
+  "./assets/processed/sister_down_0.png",
+  "./assets/processed/sister_down_1.png",
+  "./assets/processed/sister_down_2.png",
+  "./assets/processed/sister_down_3.png",
+  "./assets/processed/sister_left_0.png",
+  "./assets/processed/sister_left_1.png",
+  "./assets/processed/sister_left_2.png",
+  "./assets/processed/sister_left_3.png",
+  "./assets/processed/sister_right_0.png",
+  "./assets/processed/sister_right_1.png",
+  "./assets/processed/sister_right_2.png",
+  "./assets/processed/sister_right_3.png",
+  "./assets/processed/sister_up_0.png",
+  "./assets/processed/sister_up_1.png",
+  "./assets/processed/sister_up_2.png",
+  "./assets/processed/sister_up_3.png",
+  "./assets/processed/brother_portrait.png",
+  "./assets/processed/brother_sit.png",
+  "./assets/processed/brother_down_0.png",
+  "./assets/processed/brother_down_1.png",
+  "./assets/processed/brother_down_2.png",
+  "./assets/processed/brother_down_3.png",
+  "./assets/processed/brother_left_0.png",
+  "./assets/processed/brother_left_1.png",
+  "./assets/processed/brother_left_2.png",
+  "./assets/processed/brother_left_3.png",
+  "./assets/processed/brother_right_0.png",
+  "./assets/processed/brother_right_1.png",
+  "./assets/processed/brother_right_2.png",
+  "./assets/processed/brother_right_3.png",
+  "./assets/processed/brother_up_0.png",
+  "./assets/processed/brother_up_1.png",
+  "./assets/processed/brother_up_2.png",
+  "./assets/processed/brother_up_3.png"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_URLS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== SHELL_CACHE && key !== RUNTIME_CACHE)
+          .map((key) => caches.delete(key))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+
+  // 1. Same-origin app files:
+  //    - HTML / CSS / JS / manifest: network-first (always fresh when online, instant cache fallback offline!)
+  //    - Art & image assets: cache-first with background refresh
+  if (url.origin === self.location.origin) {
+    const isCode =
+      request.mode === "navigate" ||
+      url.pathname.endsWith("/") ||
+      /\.(?:html|css|js|webmanifest)$/i.test(url.pathname);
+
+    if (isCode) {
+      event.respondWith(
+        fetch(request)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(SHELL_CACHE).then((c) => c.put(request, copy));
+            }
+            return res;
+          })
+          .catch(() => caches.match(request).then((c) => c || caches.match("./index.html")))
+      );
+      return;
+    }
+
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const netFetch = fetch(request)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(SHELL_CACHE).then((c) => c.put(request, copy));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || netFetch;
+      })
+    );
+    return;
+  }
+
+  // 2. Google Fonts & Material Symbols Rounded: stale-while-revalidate for offline crisp typography & icons
+  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+    event.respondWith(
+      caches.open(RUNTIME_CACHE).then((cache) =>
+        cache.match(request).then((cached) => {
+          const netFetch = fetch(request)
+            .then((res) => {
+              if (res && res.ok) cache.put(request, res.clone());
+              return res;
+            })
+            .catch(() => cached);
+          return cached || netFetch;
+        })
+      )
+    );
+    return;
+  }
+
+  // 3. Quran text/audio & Salah times APIs: network-first with offline cache fallback
+  if (
+    url.hostname === "api.alquran.cloud" ||
+    url.hostname === "cdn.islamic.network" ||
+    url.hostname === "api.aladhan.com"
+  ) {
+    event.respondWith(
+      caches.open(RUNTIME_CACHE).then((cache) =>
+        fetch(request)
+          .then((res) => {
+            if (res && res.ok) cache.put(request, res.clone());
+            return res;
+          })
+          .catch(() => cache.match(request))
+      )
+    );
+  }
+});

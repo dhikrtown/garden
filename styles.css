@@ -1,0 +1,1909 @@
+/* Dhikr Farm — Cozy Stardew Valley Wood & Parchment Pixel Aesthetic */
+:root {
+  --wood-dark: #4f2710;
+  --wood-mid: #8f4f24;
+  --wood-light: #d4924c;
+  --parchment: #fcebc4;
+  --parchment-deep: #f0d399;
+  --parchment-card: #fff6df;
+  --ink: #42210b;
+  --ink-muted: #784c2a;
+  --green: #4f9937;
+  --green-dark: #326b22;
+  --amber: #d98e1e;
+  --danger: #b83a2d;
+  --slot-size: clamp(96px, 10vw, 128px);
+  --font-pixel: "VT323", "Courier New", monospace;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-arabic: "Amiri", "Traditional Arabic", serif;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --slot-size: clamp(88px, 30vw, 114px);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: #5fa841;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+select,
+.ayah-card {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app-root,
+.screen-view {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+canvas,
+.pixel-tree-img,
+.golden-star-badge {
+  image-rendering: auto;
+}
+
+#farm-home-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+
+/* ============ STARDEW WOOD & PARCHMENT FRAMES ============ */
+.sv-box {
+  background: var(--parchment);
+  border: 3px solid var(--wood-dark);
+  box-shadow:
+    inset 0 0 0 3px var(--wood-light),
+    inset 0 0 0 5px var(--parchment-deep),
+    0 5px 0 rgba(48, 22, 8, 0.45);
+  border-radius: 6px;
+}
+
+/* ============ TOP HUD ============ */
+.sv-topbar {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 25;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.sv-topbar > * {
+  pointer-events: auto;
+}
+
+.sv-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.sv-salah-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  font-family: var(--font-pixel);
+  font-size: 1.2rem;
+  color: var(--wood-dark);
+  cursor: pointer;
+}
+
+.sv-salah-clock:hover {
+  background: var(--parchment-card);
+}
+
+.sv-journal-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  font-family: var(--font-pixel);
+  font-size: 1.2rem;
+}
+
+.sv-journal-mini .sep {
+  color: var(--wood-light);
+}
+
+.sv-icon-btn {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  color: var(--wood-dark);
+  cursor: pointer;
+}
+
+.sv-icon-btn:hover {
+  background: var(--parchment-card);
+}
+
+/* ============ STARDEW BOTTOM WOODEN HOTBAR (IMAGE 2 COZY SLOTS) ============ */
+.sv-hotbar {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background: #8f4f24;
+  border: 3px solid #351d12;
+  box-shadow:
+    inset 0 0 0 2px #d99752,
+    0 6px 0 rgba(42, 20, 8, 0.55);
+  border-radius: 6px;
+}
+
+.sv-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  background: #f5b971;
+  border: 3px solid #351d12;
+  box-shadow:
+    inset 0 0 0 2px #fce2b3,
+    inset 0 -3px 0 #d98e45;
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  font-size: 1.32rem;
+  letter-spacing: 0.02em;
+  color: #351d12;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.1s ease, filter 0.1s ease;
+}
+
+.sv-slot:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+}
+
+.sv-slot:active {
+  transform: translateY(1px);
+}
+
+.sv-slot-primary {
+  background: #7bc44c;
+  color: #1c3810;
+  box-shadow:
+    inset 0 0 0 2px #c2ed91,
+    inset 0 -3px 0 #4d8f2c;
+}
+
+.sv-slot-primary:hover {
+  filter: brightness(1.06);
+}
+
+/* ============ GOOGLE MATERIAL SYMBOLS ROUNDED ICONS ============ */
+.material-symbols-rounded,
+.mi {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  user-select: none;
+  flex-shrink: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hud-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.hud-metric .mi {
+  font-size: 1.08rem;
+}
+
+.mi-streak {
+  color: #d94e16;
+}
+
+.mi-leaf {
+  color: #2b7a20;
+}
+
+.mi-mosque {
+  color: #1c6b66;
+}
+
+.mi-book {
+  color: #6a3319;
+}
+
+.mi-gear {
+  color: #4a2511;
+  font-size: 1.25rem;
+}
+
+.mi-slot {
+  font-size: 1.22rem;
+  color: #4d2511;
+}
+
+.sv-slot-primary .mi-slot {
+  color: #143309;
+  text-shadow: 0 1px 0 rgba(214, 248, 172, 0.55);
+}
+
+.mi-title {
+  font-size: 1.45rem;
+}
+
+.title-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.btn-with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.mi-btn {
+  font-size: 1.05rem;
+}
+
+.mi-hint-leaf {
+  font-size: 1.1rem;
+  color: #a8f574;
+}
+
+.mi-star-inline {
+  font-size: 0.96rem;
+  color: #d4890a;
+  vertical-align: -2px;
+}
+
+.mi-star-floater {
+  font-size: 1.45rem;
+  color: #ffe047;
+  vertical-align: -3px;
+}
+
+/* ============ SCREEN 2: ORIGINAL-STYLE SEAMLESS GRASS + GATE 1-BY-1 PLANTING ============ */
+#planting-view {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  overflow: hidden;
+  background: #462510;
+}
+
+.planting-hud-wrap {
+  position: relative;
+  z-index: 25;
+  padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+  display: flex;
+  justify-content: center;
+  background: linear-gradient(180deg, #462510 0%, #5c3318 100%);
+  border-bottom: 3px solid #2b1508;
+  box-shadow: 0 4px 12px rgba(20, 10, 4, 0.28);
+}
+
+.planting-hud {
+  width: min(96vw, 760px);
+  padding: 12px 16px 10px;
+}
+
+.planting-hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.planting-dhikr-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+/* WCAG AAA-readable big Transliteration first, with clean compact English & Arabic beneath */
+.planting-dhikr-name {
+  font-family: var(--font-ui);
+  font-size: 1.32rem;
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  color: #1f1106;
+  margin-bottom: 4px;
+}
+
+.planting-dhikr-meaning {
+  margin-top: 2px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #543b24;
+}
+
+.planting-dhikr-arabic {
+  margin-top: 3px;
+  font-family: var(--font-arabic);
+  font-size: 1.04rem;
+  line-height: 1.35;
+  color: #344e26;
+}
+
+.planting-counter-badge {
+  text-align: center;
+  padding: 6px 14px;
+  background: var(--wood-dark);
+  color: #ffe88c;
+  border: 2px solid var(--wood-light);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.counter-label {
+  display: block;
+  font-family: var(--font-pixel);
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  color: #e6c284;
+}
+
+.planting-counter-badge strong {
+  font-family: var(--font-pixel);
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.sv-progress-track {
+  margin-top: 10px;
+  height: 12px;
+  background: #b58450;
+  border: 2px solid var(--wood-dark);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.sv-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #5eb83c, #ffd447);
+  transition: width 0.18s ease;
+}
+
+.planting-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+  background: #d8b57c;
+}
+
+.planting-hint-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 14px;
+  background: rgba(79, 39, 16, 0.90);
+  color: #fcebc4;
+  border: 2px solid var(--wood-light);
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  font-size: 1.25rem;
+  letter-spacing: 0.03em;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Original-style single scrolling ground — grass.png + Gate.png dividers move 1:1 with the trees (zero sticky layer!) */
+.planting-grid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 100%;
+  padding: 52px 0 180px;
+  background-image: url("assets/grass.png");
+  background-repeat: repeat;
+  background-size: var(--slot-size) var(--slot-size);
+  background-position: top center;
+}
+
+.plant-row {
+  display: grid;
+  gap: 0;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: 32px;
+  position: relative;
+  z-index: 10;
+}
+
+/* Group 1.svg design: horizontal Gate.png stone strip connecting the limestone planter rings */
+.row-gate-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  background-image: url("assets/Gate.png");
+  background-repeat: repeat-x;
+  background-size: 22px 22px;
+  background-position: left center;
+  image-rendering: pixelated;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Warm shaded sand/soil interior inside each limestone planter ring (cleanly masks Gate.png inside the ring) */
+.tree-ring-soil {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  width: 56%;
+  height: 28%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 45%, #d6b278 0%, #bd935a 70%, #9b7342 100%);
+  z-index: 7;
+  pointer-events: none;
+}
+
+/* Split Back/Front Limestone Planter Ring (Group 1.svg) so every tree grows genuinely INSIDE the ring! */
+.tree-ring-img {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  width: 62%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tree-ring-back {
+  z-index: 9;
+  clip-path: inset(0 0 46% 0);
+}
+
+.tree-ring-front {
+  z-index: 22;
+  clip-path: inset(52% 0 0 0);
+  filter: drop-shadow(0 2px 2px rgba(74, 48, 22, 0.25));
+}
+
+.plant-slot.is-golden .tree-ring-img {
+  width: 72%;
+}
+
+.plant-slot.is-golden .tree-ring-soil {
+  width: 64%;
+  height: 31%;
+}
+
+.do-pad-pop {
+  animation: padReveal 0.28s ease-out forwards;
+}
+
+@keyframes padReveal {
+  from { opacity: 0; transform: translateX(-50%) scale(0.82); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+.planting-bottom-bar {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #5c3318 0%, #462510 100%);
+  border-top: 3px solid #2b1508;
+  box-shadow: 0 -4px 12px rgba(20, 10, 4, 0.28);
+}
+
+.planting-bottom-bar .sv-hotbar {
+  position: static;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  margin: 0 auto;
+}
+
+.plant-slot {
+  position: relative;
+  z-index: 10;
+  width: var(--slot-size);
+  height: var(--slot-size);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform: translate(var(--jx, 0px), var(--jy, 0px));
+}
+
+/* Group 1.svg warm brown blurred contact shadow (#775741) nestled inside the stone ring */
+.tree-shadow {
+  position: absolute;
+  bottom: 3px;
+  width: 44%;
+  height: 15%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(119, 87, 65, 0.72) 0%,
+    rgba(119, 87, 65, 0.36) 56%,
+    rgba(119, 87, 65, 0) 86%
+  );
+  filter: blur(3.5px);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.plant-slot.is-golden .tree-shadow {
+  width: 52%;
+}
+
+.tree-pop {
+  position: relative;
+  width: 98%;
+  height: 112%;
+  margin-bottom: 6px;
+  transform-origin: bottom center;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 16;
+}
+
+.plant-slot.is-golden .tree-pop {
+  width: 112%;
+  margin-bottom: 5px;
+}
+
+.tree-pop.do-pop {
+  animation: pixelSprout 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes pixelSprout {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.16); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.pixel-tree-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  transform-origin: bottom center;
+  filter: drop-shadow(0 3px 2px rgba(56, 38, 12, 0.24));
+  animation: gentleSway 4.2s ease-in-out infinite;
+}
+
+@keyframes gentleSway {
+  0%, 100% { transform: rotate(-1.8deg) skewX(-1deg); }
+  50% { transform: rotate(1.8deg) skewX(1deg); }
+}
+
+.golden-star-badge {
+  position: absolute;
+  top: 20px;
+  right: 2px;
+  z-index: 25;
+  font-size: 1.45rem;
+  color: #ffe047;
+  text-shadow: 0 2px 0 #593307, 0 0 6px rgba(89, 51, 7, 0.45);
+  animation: floatStar 1.8s ease-in-out infinite;
+}
+
+@keyframes floatStar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.tap-floater {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 40;
+  font-family: var(--font-pixel);
+  font-size: 1.7rem;
+  color: #fffbe0;
+  text-shadow: 2px 2px 0 var(--wood-dark), -1px -1px 0 var(--wood-dark);
+  animation: riseFade 0.82s ease-out forwards;
+}
+
+.tap-floater.is-golden {
+  color: #ffe047;
+  font-size: 2rem;
+}
+
+@keyframes riseFade {
+  0% { opacity: 1; transform: translate(-50%, -30%) scale(0.9); }
+  100% { opacity: 0; transform: translate(-50%, -150%) scale(1.15); }
+}
+
+/* ============ MODALS (STARDEW WOOD & PARCHMENT) ============ */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(24, 15, 8, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.sv-modal {
+  background: var(--parchment);
+  border: 4px solid var(--wood-dark);
+  box-shadow:
+    inset 0 0 0 4px var(--wood-light),
+    inset 0 0 0 6px var(--parchment-deep),
+    0 12px 32px rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  overflow: hidden;
+  animation: modalPop 0.16s ease-out;
+}
+
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-sm { width: min(96vw, 440px); }
+.modal-md { width: min(96vw, 580px); }
+.modal-lg { width: min(96vw, 760px); }
+.modal-xl { width: min(96vw, 900px); height: min(90dvh, 800px); }
+
+.sv-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 20px 12px;
+  background: var(--parchment-deep);
+  border-bottom: 3px solid var(--wood-dark);
+}
+
+.sv-modal-head h2 {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 1.85rem;
+  line-height: 0.95;
+  color: var(--wood-dark);
+}
+
+.modal-sub {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.sv-close {
+  width: 34px;
+  height: 34px;
+  background: var(--danger);
+  color: #fff8e7;
+  border: 3px solid var(--wood-dark);
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  font-size: 1.6rem;
+  line-height: 0.8;
+  cursor: pointer;
+}
+
+.sv-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 10px 20px 0;
+  background: #e8c78a;
+  border-bottom: 3px solid var(--wood-dark);
+}
+
+.sv-tab {
+  padding: 8px 16px;
+  border: 3px solid var(--wood-dark);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: #cfa261;
+  color: var(--wood-dark);
+  font-family: var(--font-pixel);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.sv-tab.active {
+  background: var(--parchment);
+  transform: translateY(3px);
+  padding-bottom: 11px;
+}
+
+.sv-modal-body {
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+}
+
+/* ============ BUTTONS & INPUTS ============ */
+.sv-btn,
+.btn-mini {
+  font-family: var(--font-pixel);
+  font-size: 1.28rem;
+  letter-spacing: 0.02em;
+  padding: 7px 14px;
+  border: 3px solid var(--wood-dark);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.1s ease;
+}
+
+.sv-btn:hover,
+.btn-mini:hover {
+  filter: brightness(1.06);
+}
+
+.sv-btn:active,
+.btn-mini:active {
+  transform: translateY(1px);
+}
+
+.sv-btn-green {
+  background: #67b842;
+  color: #17300c;
+  box-shadow: inset 0 -3px 0 #428527;
+}
+
+.sv-btn-amber {
+  background: #f2b838;
+  color: var(--wood-dark);
+  box-shadow: inset 0 -3px 0 #c48519;
+}
+
+.sv-btn-muted {
+  background: #e6c68a;
+  color: var(--wood-dark);
+  box-shadow: inset 0 -3px 0 #bf9654;
+}
+
+.sv-btn-danger {
+  background: #d95748;
+  color: #fff6e6;
+  box-shadow: inset 0 -3px 0 #9c2e22;
+}
+
+.btn-mini {
+  font-size: 1.05rem;
+  padding: 3px 10px;
+  background: #e6c68a;
+  color: var(--wood-dark);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.full-width { width: 100%; }
+
+.btn-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.field-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.field-label-inline {
+  font-family: var(--font-pixel);
+  font-size: 1.2rem;
+  color: var(--wood-dark);
+}
+
+.sv-input {
+  width: 100%;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff9ec;
+  border: 2px solid var(--wood-mid);
+  border-radius: 4px;
+  padding: 8px 10px;
+  outline: none;
+}
+
+.sv-input:focus {
+  border-color: var(--wood-dark);
+  background: #fff;
+}
+
+.arabic-input {
+  font-family: var(--font-arabic);
+  font-size: 1.35rem;
+}
+
+/* ============ DHIKR SEED LIST ============ */
+.seed-config-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: var(--parchment-deep);
+  border: 2px solid var(--wood-mid);
+  border-radius: 6px;
+}
+
+.target-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.preset-chip {
+  font-family: var(--font-pixel);
+  font-size: 1.2rem;
+  padding: 4px 10px;
+  border: 2px solid var(--wood-dark);
+  border-radius: 4px;
+  background: var(--parchment-card);
+  color: var(--wood-dark);
+  cursor: pointer;
+}
+
+.preset-chip.active {
+  background: #67b842;
+  color: #17300c;
+}
+
+.target-num-input {
+  width: 78px;
+  text-align: center;
+  font-family: var(--font-pixel);
+  font-size: 1.25rem;
+  padding: 4px 6px;
+}
+
+.search-input {
+  max-width: 220px;
+}
+
+.dhikr-group {
+  margin-bottom: 16px;
+}
+
+.group-title {
+  font-family: var(--font-pixel);
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.dhikr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 10px;
+}
+
+.dhikr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  background: var(--parchment-card);
+  border: 3px solid var(--wood-mid);
+  border-radius: 6px;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+
+.dhikr-card:hover {
+  border-color: var(--wood-dark);
+  transform: translateY(-2px);
+}
+
+.dhikr-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dhikr-sprite-preview {
+  width: 38px;
+  height: 46px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.dhikr-card-title {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 1.06rem;
+  line-height: 1.3;
+  color: #1f1106;
+}
+
+.dhikr-count-tag {
+  font-family: var(--font-pixel);
+  font-size: 1.05rem;
+  color: var(--green-dark);
+}
+
+.dhikr-card-arabic {
+  font-family: var(--font-arabic);
+  font-size: 1.02rem;
+  line-height: 1.4;
+  text-align: right;
+  color: #3c5c2d;
+}
+
+.dhikr-card-meaning {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #543b24;
+  line-height: 1.38;
+}
+
+.dhikr-card-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ============ CUSTOM DHIKR FORM ============ */
+.custom-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.species-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.species-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 6px;
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+
+.species-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--wood-dark);
+}
+
+.species-btn.active {
+  border: 3px solid var(--wood-dark);
+  background: #e1f5c6;
+}
+
+.species-btn img {
+  width: 46px;
+  height: 54px;
+  object-fit: contain;
+}
+
+.species-btn strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.species-btn span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.checkbox-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ============ HARVEST & LOG ============ */
+.harvest-body {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.harvest-dhikr-name {
+  font-family: var(--font-ui);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.32;
+  color: #1f1106;
+}
+
+.harvest-arabic {
+  font-family: var(--font-arabic);
+  font-size: 1.08rem;
+  color: #3c5c2d;
+}
+
+.harvest-meaning {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #543b24;
+}
+
+.harvest-quick-chips {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.harvest-stat-strip {
+  padding: 8px 12px;
+  background: var(--parchment-deep);
+  border: 2px solid var(--wood-mid);
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  font-size: 1.25rem;
+}
+
+.harvest-more-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.harvest-btn-row {
+  justify-content: center;
+}
+
+.log-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.log-stat-card {
+  padding: 10px 8px;
+  text-align: center;
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-radius: 6px;
+}
+
+.log-stat-card span {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.log-stat-card strong {
+  font-family: var(--font-pixel);
+  font-size: 1.65rem;
+  color: var(--wood-dark);
+}
+
+/* ============ SALAH TIMES ============ */
+.salah-next-banner {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: #e1f5c6;
+  border: 2px solid var(--green-dark);
+  border-radius: 6px;
+  text-align: center;
+  font-family: var(--font-pixel);
+  font-size: 1.35rem;
+  color: #1f4712;
+}
+
+.salah-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.salah-card {
+  padding: 10px;
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.salah-card.is-next {
+  background: #fff2b2;
+  border: 3px solid var(--wood-dark);
+}
+
+.salah-card-name {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.badge-next {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  background: var(--green);
+  color: #fff;
+  border-radius: 3px;
+  font-size: 0.65rem;
+}
+
+.salah-card-time {
+  margin-top: 3px;
+  font-family: var(--font-pixel);
+  font-size: 1.45rem;
+}
+
+.salah-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.salah-manual-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+}
+
+/* ============ QURAN READER (BUTTON-FIRST + COLLAPSIBLE OPTIONS + ENGLISH/TRANSLIT PRIORITY) ============ */
+.quran-head-compact {
+  padding: 10px 16px;
+}
+
+.quran-head-info {
+  min-width: 0;
+}
+
+#quran-active-surah {
+  cursor: pointer;
+  text-decoration: underline dotted rgba(79, 39, 16, 0.45);
+  text-underline-offset: 3px;
+}
+
+.quran-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  background: var(--parchment-deep);
+  border-bottom: 3px solid var(--wood-dark);
+}
+
+.quran-primary-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quran-primary-btns .sv-btn,
+.quran-opts-toggle {
+  padding: 5px 9px;
+  font-size: 0.96rem;
+}
+
+.hide-when-disabled:disabled {
+  display: none;
+}
+
+.quran-options-panel {
+  background: #f3e0b8;
+  border-bottom: 2px solid var(--wood-mid);
+}
+
+.quran-options-panel.is-collapsed {
+  display: none;
+}
+
+.quran-toolbar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 10px 14px;
+}
+
+.quran-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.quran-offline-note {
+  padding: 8px 12px;
+  background: #fff2b2;
+  border: 2px solid var(--amber);
+  border-radius: 4px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.ayah-card {
+  padding: 12px 14px;
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-radius: 6px;
+}
+
+.ayah-card.is-playing {
+  background: #fff3bd;
+  border: 3px solid var(--wood-dark);
+}
+
+.ayah-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.ayah-num {
+  font-family: var(--font-pixel);
+  font-size: 1.08rem;
+  padding: 1px 7px;
+  background: var(--parchment-deep);
+  border: 2px solid var(--wood-mid);
+  border-radius: 4px;
+}
+
+.ayah-arabic {
+  font-family: var(--font-arabic);
+  font-size: 1.08rem;
+  line-height: 1.55;
+  text-align: right;
+  color: #38502b;
+  margin-bottom: 8px;
+}
+
+/* WCAG AAA high-contrast spacious Transliteration block for effortless reading */
+.ayah-translit {
+  margin: 6px 0 8px;
+  padding: 9px 12px;
+  background: #fffdf5;
+  border-left: 4px solid #598f34;
+  border-radius: 4px;
+  font-family: var(--font-ui);
+  font-size: 1.24rem;
+  line-height: 1.58;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  color: #162e10;
+}
+
+.ayah-translation {
+  margin-top: 4px;
+  font-size: 0.88rem;
+  line-height: 1.48;
+  font-weight: 600;
+  color: #4f3723;
+}
+
+/* ============ SETTINGS & TOAST ============ */
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.setting-hint {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.compact-select {
+  width: auto;
+  min-width: 140px;
+}
+
+.toggle-check {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.backup-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.file-btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+.divider {
+  height: 2px;
+  background: rgba(143, 79, 36, 0.28);
+  margin: 6px 0;
+}
+
+.empty-note {
+  padding: 20px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.sv-toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 8px 18px;
+  background: var(--wood-dark);
+  color: #ffe88c;
+  border: 3px solid var(--wood-light);
+  border-radius: 6px;
+  font-family: var(--font-pixel);
+  font-size: 1.35rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* ============ ABOUT MODAL (COZY COTTAGE EASTER EGG) ============ */
+.about-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.about-verse-box {
+  padding: 14px 16px;
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-left: 5px solid var(--green);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.about-arabic {
+  font-family: var(--font-arabic);
+  font-size: 1.4rem;
+  line-height: 1.9;
+  color: #1f3d16;
+  margin-bottom: 8px;
+}
+
+.about-translation {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.about-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.about-copy p {
+  margin: 0;
+}
+
+.about-dua {
+  padding: 10px 12px;
+  background: #e6f4d2;
+  border: 2px solid var(--green-dark);
+  border-radius: 6px;
+  font-weight: 700;
+  color: #1f4712;
+  text-align: center;
+}
+
+/* ============ FIRST-SESSION WELCOME QUOTE & CHARACTER PICKER ============ */
+.welcome-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.welcome-quote {
+  margin: 0;
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-left: 5px solid var(--green);
+  border-radius: 6px;
+  text-align: left;
+}
+
+.pbuh {
+  font-family: var(--font-arabic);
+  font-style: normal;
+  font-size: 1.15em;
+}
+
+.quote-intro {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.quote-hadith {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+  color: var(--wood-dark);
+  line-height: 1.45;
+  font-style: italic;
+}
+
+.quote-source {
+  display: block;
+  font-family: var(--font-pixel);
+  font-size: 1.05rem;
+  color: var(--green-dark);
+  text-align: right;
+}
+
+.welcome-pick-label {
+  font-family: var(--font-pixel);
+  font-size: 1.35rem;
+  color: var(--wood-dark);
+  margin-top: 2px;
+}
+
+.gender-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.gender-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 10px;
+  background: var(--parchment-card);
+  border: 3px solid var(--wood-mid);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.gender-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--wood-dark);
+}
+
+.gender-card.active {
+  background: #e1f5c6;
+  border: 4px solid var(--wood-dark);
+  box-shadow: inset 0 0 0 2px #9ad663;
+}
+
+.gender-preview {
+  width: 64px;
+  height: 90px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.gender-card strong {
+  font-family: var(--font-pixel);
+  font-size: 1.45rem;
+  color: var(--wood-dark);
+}
+
+.gender-card span {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.welcome-tip {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.welcome-start-btn {
+  width: 100%;
+  padding: 10px 18px;
+  font-size: 1.5rem;
+}
+
+/* ============ TABLET (<= 1024px) & MOBILE (<= 640px) RESPONSIVE POLISH ============ */
+@media (max-width: 1024px) {
+  .sv-modal.modal-lg,
+  .sv-modal.modal-xl {
+    width: min(95vw, 760px);
+  }
+}
+
+@media (max-width: 640px) {
+  .sv-topbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    max-width: calc(100vw - 16px);
+  }
+
+  .sv-hud-right {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .sv-salah-clock,
+  .sv-journal-mini {
+    padding: 5px 8px;
+    font-size: 1rem;
+    min-width: 0;
+  }
+
+  .sv-icon-btn {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    font-size: 1rem;
+  }
+
+  /* Compact stacked-icon mobile hotbar — fits comfortably down to 320px wide! */
+  .sv-hotbar {
+    width: calc(100vw - 16px);
+    max-width: 420px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 5px;
+    gap: 5px;
+    justify-content: space-between;
+  }
+
+  .sv-slot {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6px 4px;
+    min-height: 48px;
+    font-size: 0.96rem;
+    line-height: 1;
+    gap: 2px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* Modals fit mobile cleanly with zero horizontal overflow */
+  .modal-backdrop {
+    padding: 8px;
+  }
+
+  .sv-modal {
+    max-height: 92dvh;
+    width: 100% !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+
+  .sv-modal-head {
+    padding: 10px 12px 8px;
+  }
+
+  .sv-modal-head h2 {
+    font-size: 1.4rem;
+  }
+
+  .sv-modal-body {
+    padding: 10px 12px 14px;
+  }
+
+  .gender-grid {
+    gap: 8px;
+  }
+
+  .gender-card {
+    padding: 10px 6px;
+    min-width: 0;
+  }
+
+  .gender-card strong {
+    font-size: 1.25rem;
+  }
+
+  .gender-card span {
+    font-size: 0.7rem;
+  }
+
+  .dhikr-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .species-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .gender-preview {
+    width: 50px;
+    height: 70px;
+  }
+
+  .planting-hud {
+    padding: 10px 12px 8px;
+  }
+
+  .planting-dhikr-name {
+    font-size: 1.18rem;
+  }
+
+  .planting-dhikr-meaning {
+    font-size: 0.82rem;
+  }
+
+  .planting-dhikr-arabic {
+    font-size: 1.0rem;
+  }
+
+  .ayah-arabic {
+    font-size: 1.02rem;
+  }
+
+  .ayah-translit {
+    font-size: 1.16rem;
+    padding: 8px 10px;
+  }
+
+  .ayah-translation {
+    font-size: 0.84rem;
+  }
+
+  .planting-counter-badge strong {
+    font-size: 1.55rem;
+  }
+
+  .planting-grid {
+    padding: 44px 0 160px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hide-xs { display: none; }
+  .sv-slot { padding: 7px 11px; font-size: 1.15rem; }
+  .quran-toolbar { grid-template-columns: 1fr 1fr; }
+  .quran-search { grid-column: 1 / -1; }
+  .salah-grid { grid-template-columns: repeat(2, 1fr); }
+  .salah-manual-form { grid-template-columns: 1fr; }
+  .log-summary-grid { grid-template-columns: repeat(2, 1fr); }
+  .search-input { max-width: 100%; }
+}
+
+/* ============ CHARACTER TAP PORTRAIT DIALOGUE ============ */
+.char-dialogue-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 14px max(88px, calc(env(safe-area-inset-bottom) + 78px));
+  background: rgba(24, 16, 10, 0.24);
+  animation: fadeInDialogue 0.18s ease-out;
+}
+
+.char-dialogue-overlay.hidden {
+  display: none;
+}
+
+.char-dialogue-card {
+  position: relative;
+  width: min(94vw, 480px);
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 14px 16px 12px 14px;
+  background: linear-gradient(180deg, #fff9ec 0%, #f5e5c2 100%);
+  box-shadow: 0 12px 28px rgba(40, 22, 8, 0.34);
+  animation: popDialogue 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.char-dialogue-portrait {
+  width: 96px;
+  height: auto;
+  max-height: 142px;
+  object-fit: contain;
+  margin: -34px 0 -4px -4px;
+  filter: drop-shadow(0 4px 8px rgba(45, 25, 10, 0.22));
+  flex-shrink: 0;
+  user-select: none;
+  pointer-events: none;
+}
+
+.char-dialogue-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.char-dialogue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.char-dialogue-name {
+  font-family: var(--font-pixel);
+  font-size: 1.42rem;
+  line-height: 1;
+  color: var(--wood-dark);
+}
+
+.char-dialogue-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e6f2cf;
+  border: 1px solid #7ca84c;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #264d16;
+  letter-spacing: 0.02em;
+}
+
+.char-dialogue-text {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.48;
+  font-weight: 600;
+  color: #241409;
+}
+
+.char-dialogue-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+@keyframes fadeInDialogue {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popDialogue {
+  from { transform: translateY(14px) scale(0.96); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@media (max-width: 480px) {
+  .char-dialogue-card {
+    gap: 10px;
+    padding: 12px 12px 10px;
+  }
+  .char-dialogue-portrait {
+    width: 80px;
+    margin-top: -26px;
+  }
+  .char-dialogue-text {
+    font-size: 0.84rem;
+  }
+}

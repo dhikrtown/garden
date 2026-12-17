@@ -1,0 +1,188 @@
+/* Dhikr Farm — Browser localStorage Persistence for 1-by-1 Tree Planting */
+(function (global) {
+  const STORAGE_KEY = "dhikrFarmCozy_v1";
+  const GOLDEN_MILESTONE = 100; // Every 100 trees of a dhikr spawns a Golden Tree on the farm!
+
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function yesterdayStr(baseStr) {
+    const [y, m, d] = baseStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() - 1);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  }
+
+  function createDefaultState() {
+    return {
+      version: 1,
+      customDhikrs: [],
+      // Total planted trees per dhikrId: { "builtin-subhanallah": 33, ... }
+      plantedCounts: {},
+      stats: {
+        totalPlanted: 0,
+        todayCount: 0,
+        todayDate: todayStr(),
+        streak: 0,
+        bestStreak: 0,
+        lastActiveDate: null
+      },
+      settings: {
+        soundEnabled: true,
+        skyMode: "day" // day | sunset | night | auto
+      },
+      character: {
+        gender: "female", // female (hijab) | male (kufi)
+        chosen: false
+      },
+      salah: {
+        mode: "auto",
+        city: "Kuala Lumpur",
+        country: "Malaysia",
+        method: 3
+      },
+      quran: {
+        bookmark: null
+      }
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      const base = createDefaultState();
+      const merged = {
+        ...base,
+        ...parsed,
+        customDhikrs: Array.isArray(parsed.customDhikrs) ? parsed.customDhikrs : [],
+        plantedCounts: parsed.plantedCounts && typeof parsed.plantedCounts === "object" ? parsed.plantedCounts : {},
+        stats: { ...base.stats, ...(parsed.stats || {}) },
+        settings: { ...base.settings, ...(parsed.settings || {}) },
+        character: { ...base.character, ...(parsed.character || {}) },
+        salah: { ...base.salah, ...(parsed.salah || {}) },
+        quran: { ...base.quran, ...(parsed.quran || {}) }
+      };
+      delete merged.farmTrees;
+
+      const today = todayStr();
+      if (merged.stats.todayDate !== today) {
+        merged.stats.todayDate = today;
+        merged.stats.todayCount = 0;
+        const yest = yesterdayStr(today);
+        if (merged.stats.lastActiveDate && merged.stats.lastActiveDate !== today && merged.stats.lastActiveDate !== yest) {
+          merged.stats.streak = 0;
+        }
+      }
+      return merged;
+    } catch (err) {
+      console.warn("Could not load saved Dhikr Farm state:", err);
+      return createDefaultState();
+    }
+  }
+
+  function saveState(state) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch (err) {
+      console.warn("Could not save Dhikr Farm state:", err);
+      return false;
+    }
+  }
+
+  function getAllDhikrs(state) {
+    return [...global.DhikrFarmData.DEFAULT_DHIKR, ...(state.customDhikrs || [])];
+  }
+
+  function findDhikrById(state, id) {
+    if (!id) return null;
+    return getAllDhikrs(state).find((d) => d.id === id) || null;
+  }
+
+  function getDhikrCount(state, dhikrId) {
+    return Number(state.plantedCounts?.[dhikrId] || 0);
+  }
+
+  /**
+   * Plants ONE single tree for `dhikrId`!
+   * Updates per-dhikr count, daily count, streak, and checks golden milestone.
+   */
+  function plantOneTree(state, dhikrId) {
+    const dhikr = findDhikrById(state, dhikrId);
+    if (!dhikr) return { goldenUnlocked: false, dhikrTotal: 0 };
+
+    const nextDhikrTotal = getDhikrCount(state, dhikrId) + 1;
+    state.plantedCounts[dhikrId] = nextDhikrTotal;
+
+    const isGolden = nextDhikrTotal % GOLDEN_MILESTONE === 0;
+
+    state.stats.totalPlanted += 1;
+    const today = todayStr();
+    if (state.stats.todayDate !== today) {
+      state.stats.todayDate = today;
+      state.stats.todayCount = 0;
+    }
+    state.stats.todayCount += 1;
+
+    if (state.stats.lastActiveDate !== today) {
+      const yest = yesterdayStr(today);
+      if (state.stats.lastActiveDate === yest) {
+        state.stats.streak += 1;
+      } else {
+        state.stats.streak = 1;
+      }
+      state.stats.lastActiveDate = today;
+      if (state.stats.streak > state.stats.bestStreak) {
+        state.stats.bestStreak = state.stats.streak;
+      }
+    }
+
+    saveState(state);
+    return {
+      goldenUnlocked: isGolden,
+      dhikrTotal: nextDhikrTotal
+    };
+  }
+
+  function addCustomDhikr(state, payload) {
+    const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const entry = {
+      id,
+      name: payload.name.trim(),
+      arabic: (payload.arabic || "").trim(),
+      meaning: (payload.meaning || "").trim(),
+      desc: (payload.desc || "").trim(),
+      defaultTarget: Math.max(1, Number(payload.defaultTarget) || 33),
+      plantStyle: payload.plantStyle || "olive",
+      builtIn: false,
+      createdAt: Date.now()
+    };
+    state.customDhikrs.push(entry);
+    saveState(state);
+    return entry;
+  }
+
+  function deleteCustomDhikr(state, id) {
+    state.customDhikrs = state.customDhikrs.filter((d) => d.id !== id);
+    delete state.plantedCounts[id];
+    saveState(state);
+  }
+
+  global.DhikrFarmStore = {
+    STORAGE_KEY,
+    GOLDEN_MILESTONE,
+    loadState,
+    saveState,
+    createDefaultState,
+    getAllDhikrs,
+    findDhikrById,
+    getDhikrCount,
+    plantOneTree,
+    addCustomDhikr,
+    deleteCustomDhikr
+  };
+})(window);
