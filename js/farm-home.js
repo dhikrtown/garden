@@ -6,156 +6,161 @@
  * - True bench-sitting posture & strict edge-locked pathfinding (NEVER walks on water!)
  */
 (function (global) {
-  const MAP_ASPECT = 1024 / 1792;
+  const MAP_ASPECT = 768 / 1376;
 
   // =========================================================================
-  // 1. 2.5D Y-SORTED SCENE OBJECTS
+  // 1. 2.5D Y-SORTED SCENE OBJECTS (EXACT new placement.svg COORDINATES & SCALES!)
   // =========================================================================
   const SCENE_OBJECTS = [
-    // Upper-Left Coastal Mosque (Salah Times landmark)
-    { id: "mosque", key: "atlas_mosque", nx: 0.232, ny: 0.346, hFrac: 0.166, sortY: 0.332, shadowRx: 0.122, shadowRy: 0.019 },
+    // Upper-Left Coastal Mosque on cliff lawn (Salah Times landmark)
+    { id: "mosque", key: "atlas_mosque", nx: 0.1921, ny: 0.2202, hFrac: 0.1897, sortY: 0.205, shadowRx: 0.140, shadowRy: 0.020 },
 
-    // Upper-Right Cozy Cottage
-    { id: "cottage", key: "atlas_cottage", nx: 0.824, ny: 0.402, hFrac: 0.122, sortY: 0.386, shadowRx: 0.106, shadowRy: 0.017 },
+    // Upper-Right Cozy Cottage on grassy bank (About landmark)
+    { id: "cottage", key: "atlas_cottage", nx: 0.8223, ny: 0.4208, hFrac: 0.1221, sortY: 0.404, shadowRx: 0.106, shadowRy: 0.017 },
 
-    // Upper courtyard brass lamps cleanly outside the paved ring
-    { id: "lampNW", key: "atlas_lamp", nx: 0.390, ny: 0.526, hFrac: 0.060, sortY: 0.526, glow: true, shadowRx: 0.014, shadowRy: 0.004 },
-    { id: "lampNE", key: "atlas_lamp", nx: 0.664, ny: 0.526, hFrac: 0.060, sortY: 0.526, glow: true, shadowRx: 0.014, shadowRy: 0.004 },
+    // Wooden Bench & Ornate Street Lamp on right grassy overlook
+    { id: "benchR",    key: "atlas_bench", nx: 0.8776, ny: 0.5378, hFrac: 0.0560, sortY: 0.525, flipX: true, shadowRx: 0.052, shadowRy: 0.010 },
+    { id: "lampBench", key: "atlas_lamp",  nx: 0.9408, ny: 0.5523, hFrac: 0.1047, sortY: 0.552, flipX: true, glow: true, shadowRx: 0.018, shadowRy: 0.005 },
 
-    // Cozy Wooden Bench resting cleanly ON the wide sunlit NE paved cobblestone shoulder (zero gardens underneath!)
-    { id: "benchR", key: "atlas_bench", nx: 0.706, ny: 0.562, hFrac: 0.036, sortY: 0.560, flipX: true, shadowRx: 0.036, shadowRy: 0.007 },
+    // Grand Central Oak growing right out of the circular cobblestone plaza (walk behind OR sit at its roots!)
+    { id: "grandOak", key: "atlas_grand_oak", nx: 0.5241, ny: 0.6214, hFrac: 0.1672, sortY: 0.606, sway: 1.0, shadowRx: 0.095, shadowRy: 0.016 },
 
-    // Grand Central Circular Courtyard — SPLIT Back/Front Stone Ring so Grand Oak grows INSIDE the circle!
-    { id: "stoneRingBack",  key: "atlas_stone_ring", nx: 0.526, ny: 0.628, hFrac: 0.072, sortY: 0.576, clipHalf: "back",  noShadow: true },
-    { id: "grandOak",       key: "atlas_grand_oak",  nx: 0.526, ny: 0.614, hFrac: 0.146, sortY: 0.598, sway: 1.0, shadowRx: 0.078, shadowRy: 0.014 },
-    { id: "stoneRingFront", key: "atlas_stone_ring", nx: 0.526, ny: 0.628, hFrac: 0.072, sortY: 0.618, clipHalf: "front", noShadow: true },
+    // Lower-Left Jasmine Pergola (Plant Dhikr landmark)
+    { id: "pergola", key: "obj_pergola", nx: 0.1634, ny: 0.6948, hFrac: 0.1512, sortY: 0.688, shadowRx: 0.125, shadowRy: 0.020 },
 
-    // Lower courtyard brass lamps cleanly outside the paved ring
-    { id: "lampSW", key: "atlas_lamp", nx: 0.326, ny: 0.654, hFrac: 0.062, sortY: 0.654, glow: true, shadowRx: 0.015, shadowRy: 0.004 },
-    { id: "lampSE", key: "atlas_lamp", nx: 0.728, ny: 0.654, hFrac: 0.062, sortY: 0.654, glow: true, shadowRx: 0.015, shadowRy: 0.004 },
-
-    // Lower-Left Jasmine Pergola (Plant Dhikr landmark — uses the map's own lush wildflower garden beds below it!)
-    { id: "pergola", key: "obj_pergola", nx: 0.188, ny: 0.742, hFrac: 0.116, sortY: 0.728, shadowRx: 0.106, shadowRy: 0.018 },
-
-    // Lower-Right Domed Marble Pavilion (Quran landmark — seated cleanly on the wide open sunlit right lawn!)
-    { id: "pavilion", key: "atlas_pavilion", nx: 0.818, ny: 0.752, hFrac: 0.144, sortY: 0.736, shadowRx: 0.100, shadowRy: 0.019 }
+    // Lower-Right Domed Marble Pavilion (Quran landmark)
+    { id: "pavilion", key: "atlas_pavilion", nx: 0.8223, ny: 0.8278, hFrac: 0.2064, sortY: 0.808, shadowRx: 0.125, shadowRy: 0.022 }
   ];
 
+  // Exact sitting poses from new placement.svg (flipped on bench to match bench angle, natural at tree base!)
   const BENCH_BY_NODE = {
-    stopBenchR: { id: "benchR", nx: 0.700, ny: 0.556, sortY: 0.562, face: "down" }
+    stopBenchR:   { id: "benchR",   nx: 0.8899, ny: 0.5174, hFrac: 0.0443, sortY: 0.530, flipX: true,  face: "down" },
+    stopTreeBase: { id: "grandOak", nx: 0.4889, ny: 0.6156, hFrac: 0.0443, sortY: 0.616, flipX: false, face: "down" }
   };
 
   // =========================================================================
-  // 2. STRICT DRY-STONE PATHWAY GRAPH (ZERO WATER, ZERO GARDENS, ZERO OBSTACLES!)
+  // 2. FULL WALKABLE PATHWAY + PLAIN GRASS + HILLTOP GRAPH (ONLY WATER & FLOWERS BLOCKED!)
   // =========================================================================
   const WAYPOINTS = {
-    // Upper Mosque Courtyard & Dry Cream Stone Crossing (y = 0.398 is strictly dry land between upper & lower water!)
-    mosqueSteps:  { nx: 0.316, ny: 0.356, face: "up",    neighbors: ["upperTurnW"] },
-    upperTurnW:   { nx: 0.368, ny: 0.388, face: "right", neighbors: ["mosqueSteps", "crossingW"] },
-    crossingW:    { nx: 0.446, ny: 0.398, face: "right", neighbors: ["upperTurnW", "crossingMid"] },
-    crossingMid:  { nx: 0.512, ny: 0.398, face: "right", neighbors: ["crossingW", "crossingE"] },
-    crossingE:    { nx: 0.584, ny: 0.402, face: "right", neighbors: ["crossingMid", "eastCross"] },
+    // Top-Right Winding Hilltop Trail (character climbs all the way to the hilltop overlook!)
+    hillTop:        { nx: 0.936, ny: 0.104, face: "left",  neighbors: ["hill3"] },
+    hill3:          { nx: 0.876, ny: 0.120, face: "right", neighbors: ["hillTop", "hill2"] },
+    hill2:          { nx: 0.946, ny: 0.140, face: "left",  neighbors: ["hill3", "hill1"] },
+    hill1:          { nx: 0.870, ny: 0.168, face: "down",  neighbors: ["hill2", "beachNE"] },
+    beachNE:        { nx: 0.904, ny: 0.206, face: "left",  neighbors: ["hill1", "beachE"] },
 
-    // Eastern Stone Path & Cozy Cottage Entrance
-    eastCross:    { nx: 0.695, ny: 0.422, face: "right", neighbors: ["crossingE", "cottageSteps", "eastRoadMid"] },
-    cottageSteps: { nx: 0.764, ny: 0.414, face: "up",    neighbors: ["eastCross"] },
-    eastRoadMid:  { nx: 0.718, ny: 0.468, face: "down",  neighbors: ["eastCross", "plazaNEEntry"] },
-    plazaNEEntry: { nx: 0.692, ny: 0.518, face: "down",  neighbors: ["eastRoadMid", "plazaNE"] },
+    // Sandy Cove Beach, Grassy Sand-Point & Upper-Left Mosque Cliff Trail (full walkable sand & grass, zero water!)
+    beachE:         { nx: 0.804, ny: 0.242, face: "left",  neighbors: ["beachNE", "beachShoreMid", "beachMid"] },
+    beachShoreMid:  { nx: 0.684, ny: 0.256, face: "down",  neighbors: ["beachE", "beachMid", "beachShoreW", "beachW"] },
+    beachMid:       { nx: 0.718, ny: 0.284, face: "left",  neighbors: ["beachE", "beachShoreMid", "beachSouthE", "beachW"] },
+    beachShoreW:    { nx: 0.520, ny: 0.266, face: "right", neighbors: ["beachShoreMid", "beachW", "beachGrassTip"] },
+    beachGrassTip:  { nx: 0.456, ny: 0.288, face: "right", neighbors: ["mosqueTrailS", "beachShoreW", "beachW", "upperFork"] },
+    beachW:         { nx: 0.564, ny: 0.292, face: "left",  neighbors: ["beachShoreW", "beachShoreMid", "beachMid", "beachGrassTip", "beachSouth", "beachSouthE", "upperFork"] },
+    beachSouth:     { nx: 0.524, ny: 0.324, face: "down",  neighbors: ["upperFork", "beachW", "beachSouthE", "bridgeN"] },
+    beachSouthE:    { nx: 0.648, ny: 0.308, face: "left",  neighbors: ["beachW", "beachMid", "beachSouth"] },
+    mosqueOverlook: { nx: 0.432, ny: 0.184, face: "right", neighbors: ["mosqueTrailN"] },
+    mosqueTrailN:   { nx: 0.364, ny: 0.216, face: "down",  neighbors: ["mosqueOverlook", "mosqueSteps", "mosqueTrailB"] },
+    mosqueSteps:    { nx: 0.284, ny: 0.232, face: "up",    neighbors: ["mosqueTrailN", "mosqueTrailB", "mosqueLawnS"] },
+    mosqueLawnW:    { nx: 0.088, ny: 0.238, face: "right", neighbors: ["mosqueLawnS"] },
+    mosqueLawnS:    { nx: 0.178, ny: 0.248, face: "right", neighbors: ["mosqueLawnW", "mosqueSteps", "mosqueTrailB"] },
+    mosqueTrailB:   { nx: 0.264, ny: 0.262, face: "down",  neighbors: ["mosqueTrailN", "mosqueSteps", "mosqueLawnS", "mosqueTrailS"] },
+    mosqueTrailS:   { nx: 0.354, ny: 0.286, face: "down",  neighbors: ["mosqueTrailB", "beachGrassTip", "upperFork"] },
 
-    // Complete 360° Unobstructed Circular Cobblestone Ring around the Stone Planter & Grand Oak
-    plazaN:       { nx: 0.526, ny: 0.538, face: "right", neighbors: ["plazaNW", "plazaNE"] },
-    plazaNE:      { nx: 0.652, ny: 0.558, face: "down",  neighbors: ["plazaNEEntry", "plazaN", "plazaE", "stopBenchR"] },
-    plazaE:       { nx: 0.712, ny: 0.598, face: "down",  neighbors: ["plazaNE", "plazaSE"] },
-    plazaSE:      { nx: 0.652, ny: 0.638, face: "left",  neighbors: ["plazaE", "plazaS"] },
-    plazaS:       { nx: 0.526, ny: 0.652, face: "down",  neighbors: ["plazaSE", "plazaSW", "lowerPath1"] },
-    plazaSW:      { nx: 0.400, ny: 0.638, face: "up",    neighbors: ["plazaS", "plazaW"] },
-    plazaW:       { nx: 0.340, ny: 0.598, face: "up",    neighbors: ["plazaSW", "plazaNW"] },
-    plazaNW:      { nx: 0.400, ny: 0.558, face: "right", neighbors: ["plazaW", "plazaN"] },
+    // Upper Dirt Junction & Stone Creek Bridge
+    upperFork:      { nx: 0.422, ny: 0.320, face: "down",  neighbors: ["mosqueTrailS", "beachGrassTip", "beachW", "beachSouth", "bridgeN"] },
+    bridgeN:        { nx: 0.366, ny: 0.368, face: "right", neighbors: ["upperFork", "beachSouth", "bridgeMid"] },
+    bridgeMid:      { nx: 0.532, ny: 0.415, face: "right", neighbors: ["bridgeN", "bridgeS"] },
+    bridgeS:        { nx: 0.712, ny: 0.452, face: "down",  neighbors: ["bridgeMid", "cottageLawnW", "cottageSteps", "eastRoadN"] },
 
-    // Bench Sitting Spur (dead-end leaf stepping directly onto the NE wooden bench to sit!)
-    stopBenchR:   { nx: 0.690, ny: 0.564, face: "down",  bench: true, neighbors: ["plazaNE"] },
+    // Cozy Cottage Walkable Grass Lawn (in front, west & porch side — zero clipping through cottage walls!)
+    cottageLawnW:   { nx: 0.672, ny: 0.414, face: "right", neighbors: ["bridgeS", "cottageSteps"] },
+    cottageLawnE:   { nx: 0.876, ny: 0.432, face: "up",    neighbors: ["cottageSteps"] },
+    cottageSteps:   { nx: 0.762, ny: 0.434, face: "up",    neighbors: ["bridgeS", "cottageLawnW", "cottageLawnE"] },
 
-    // Lower Sunlit Cream Stone Trails
-    lowerPath1:   { nx: 0.516, ny: 0.706, face: "down",  neighbors: ["plazaS", "lowerForkTop"] },
-    lowerForkTop: { nx: 0.506, ny: 0.732, face: "down",  neighbors: ["lowerPath1", "gardenPathMid", "lowerForkMid"] },
+    // East Main Road, Bench Grass Terrace & Natural Front Bench Approach (never climbs over backrest!)
+    eastRoadN:      { nx: 0.742, ny: 0.494, face: "down",  neighbors: ["bridgeS", "benchLawnN", "benchLawnW", "eastRoadMid"] },
+    benchLawnN:     { nx: 0.844, ny: 0.486, face: "down",  neighbors: ["eastRoadN", "benchLawnW"] },
+    benchLawnW:     { nx: 0.780, ny: 0.538, face: "right", neighbors: ["eastRoadN", "benchLawnN", "eastRoadMid", "benchApproach", "benchLawnS"] },
+    benchApproach:  { nx: 0.812, ny: 0.544, face: "right", neighbors: ["benchLawnW", "benchLawnS", "stopBenchR"] },
+    stopBenchR:     { nx: 0.858, ny: 0.534, face: "down",  bench: true, neighbors: ["benchApproach"] },
+    benchLawnS:     { nx: 0.846, ny: 0.580, face: "left",  neighbors: ["benchLawnW", "benchApproach", "plazaE"] },
+    eastRoadMid:    { nx: 0.694, ny: 0.556, face: "down",  neighbors: ["eastRoadN", "benchLawnW", "midGrassE", "plazaNE", "plazaE"] },
 
-    // Jasmine Pergola Branch (Plant Dhikr)
-    gardenPathMid:{ nx: 0.354, ny: 0.742, face: "left",  neighbors: ["lowerForkTop", "pergolaSteps"] },
-    pergolaSteps: { nx: 0.296, ny: 0.752, face: "left",  neighbors: ["gardenPathMid"] },
+    // Plain Grass Mound North of Central Plaza (clear of flower tuft at 0.61, 0.448!)
+    midGrassE:      { nx: 0.606, ny: 0.498, face: "left",  neighbors: ["eastRoadMid", "midGrassW", "plazaN"] },
+    midGrassW:      { nx: 0.454, ny: 0.514, face: "down",  neighbors: ["midGrassE", "plazaNW", "plazaN"] },
 
-    // Lower Center Crossroads -> Quran Marble Pavilion & South Trail
-    lowerForkMid: { nx: 0.624, ny: 0.772, face: "down",  neighbors: ["lowerForkTop", "quranSteps", "southCross"] },
-    quranSteps:   { nx: 0.706, ny: 0.768, face: "right", neighbors: ["lowerForkMid"] },
+    // Complete 360° Central Cobblestone Plaza (passable BEHIND Grand Oak + sittable AT TREE BASE!)
+    plazaN:         { nx: 0.524, ny: 0.562, face: "right", neighbors: ["midGrassW", "midGrassE", "plazaNW", "plazaNE"] },
+    plazaNE:        { nx: 0.648, ny: 0.576, face: "down",  neighbors: ["plazaN", "eastRoadMid", "plazaE"] },
+    plazaE:         { nx: 0.692, ny: 0.616, face: "down",  neighbors: ["eastRoadMid", "benchLawnS", "plazaNE", "plazaSE", "pavilionLawnN"] },
+    plazaSE:        { nx: 0.652, ny: 0.656, face: "left",  neighbors: ["plazaE", "plazaS", "pavilionLawnN"] },
+    plazaS:         { nx: 0.536, ny: 0.672, face: "down",  neighbors: ["plazaSE", "plazaSW", "stopTreeBase", "southNeck"] },
+    plazaSW:        { nx: 0.402, ny: 0.664, face: "up",    neighbors: ["plazaS", "plazaW", "stopTreeBase", "pergolaEast"] },
+    plazaW:         { nx: 0.344, ny: 0.616, face: "up",    neighbors: ["plazaSW", "plazaNW", "stopTreeBase", "pergolaEast"] },
+    plazaNW:        { nx: 0.354, ny: 0.564, face: "right", neighbors: ["plazaW", "plazaN", "midGrassW", "pergolaBack"] },
+    stopTreeBase:   { nx: 0.488, ny: 0.620, face: "down",  bench: true, neighbors: ["plazaW", "plazaSW", "plazaS"] },
 
-    // South Sunlit Garden Trail (strictly on cream stone, well east of the lower-left creek!)
-    southCross:   { nx: 0.516, ny: 0.834, face: "down",  neighbors: ["lowerForkMid", "southBend"] },
-    southBend:    { nx: 0.556, ny: 0.900, face: "down",  neighbors: ["southCross", "southEnd"] },
-    southEnd:     { nx: 0.498, ny: 0.952, face: "down",  neighbors: ["southBend"] }
+    // Jasmine Pergola Walkable Area (cleanly BEHIND canopy, outside right side & in front of steps — ZERO side pass-through!)
+    pergolaBack:    { nx: 0.242, ny: 0.556, face: "down",  neighbors: ["plazaNW"] },
+    pergolaEast:    { nx: 0.346, ny: 0.698, face: "left",  neighbors: ["plazaW", "plazaSW", "pergolaSteps"] },
+    pergolaSteps:   { nx: 0.278, ny: 0.708, face: "up",    neighbors: ["pergolaEast", "pergolaLawnS"] },
+    pergolaLawnS:   { nx: 0.278, ny: 0.730, face: "down",  neighbors: ["pergolaSteps", "pergolaLawnW", "southPlazaN"] },
+    pergolaLawnW:   { nx: 0.168, ny: 0.714, face: "right", neighbors: ["pergolaLawnS"] },
+
+    // Lower Road, Pavilion Plain Grass & South Loop (ZERO flowers!)
+    southNeck:      { nx: 0.538, ny: 0.710, face: "down",  neighbors: ["plazaS", "southPlazaN", "pavilionLawnW"] },
+    southPlazaN:    { nx: 0.464, ny: 0.774, face: "down",  neighbors: ["southNeck", "pergolaLawnS", "pavilionLawnW", "southPlazaS"] },
+    southPlazaS:    { nx: 0.486, ny: 0.844, face: "down",  neighbors: ["southPlazaN", "pavilionLawnS", "southWrapW", "southEastRoad"] },
+    southWrapW:     { nx: 0.368, ny: 0.904, face: "down",  neighbors: ["southPlazaS", "southWrapS"] },
+    southWrapS:     { nx: 0.496, ny: 0.946, face: "right", neighbors: ["southWrapW", "southEastRoad"] },
+    southEastRoad:  { nx: 0.632, ny: 0.896, face: "right", neighbors: ["southPlazaS", "southWrapS", "pavilionLawnS", "southEastEnd"] },
+    southEastEnd:   { nx: 0.794, ny: 0.880, face: "right", neighbors: ["southEastRoad"] },
+
+    // Marble Pavilion Plain Grass Lawn (cleanly outside flower rim & pillars!)
+    pavilionLawnN:  { nx: 0.742, ny: 0.652, face: "down",  neighbors: ["plazaE", "plazaSE", "pavilionLawnW"] },
+    pavilionLawnW:  { nx: 0.638, ny: 0.752, face: "right", neighbors: ["southNeck", "southPlazaN", "pavilionLawnN", "quranSteps"] },
+    quranSteps:     { nx: 0.666, ny: 0.824, face: "right", neighbors: ["pavilionLawnW", "pavilionLawnS"] },
+    pavilionLawnS:  { nx: 0.614, ny: 0.854, face: "down",  neighbors: ["quranSteps", "southPlazaS", "southEastRoad"] }
   };
 
   const IDLE_DESTS = [
-    "plazaS", "plazaN", "stopBenchR",
-    "mosqueSteps", "crossingMid", "cottageSteps",
-    "quranSteps", "pergolaSteps", "southCross"
+    "plazaS", "plazaN", "stopBenchR", "stopTreeBase",
+    "hillTop", "beachMid", "mosqueSteps", "mosqueOverlook",
+    "cottageSteps", "quranSteps", "pergolaSteps", "southPlazaN"
   ];
 
-  // Exact curved creek polylines on coastal-garden-map-empty.png
+  // Exact creek polylines on the new uniform coastal maps (above & below the stone bridge!)
   const UPPER_CREEK_ABOVE = [
-    { nx: 0.635, ny: 0.326 },
-    { nx: 0.592, ny: 0.352 },
-    { nx: 0.556, ny: 0.374 },
-    { nx: 0.532, ny: 0.386 }
+    { nx: 0.992, ny: 0.296 },
+    { nx: 0.885, ny: 0.318 },
+    { nx: 0.768, ny: 0.348 },
+    { nx: 0.642, ny: 0.372 },
+    { nx: 0.562, ny: 0.398 }
   ];
   const UPPER_CREEK_BELOW = [
-    { nx: 0.496, ny: 0.416 },
-    { nx: 0.480, ny: 0.440 },
-    { nx: 0.415, ny: 0.456 },
-    { nx: 0.328, ny: 0.472 },
-    { nx: 0.236, ny: 0.470 }
-  ];
-  const LOWER_CREEK = [
-    { nx: 0.175, ny: 0.862 },
-    { nx: 0.238, ny: 0.892 },
-    { nx: 0.294, ny: 0.938 },
-    { nx: 0.358, ny: 0.986 }
+    { nx: 0.478, ny: 0.440 },
+    { nx: 0.362, ny: 0.470 },
+    { nx: 0.214, ny: 0.478 },
+    { nx: 0.104, ny: 0.506 },
+    { nx: 0.012, ny: 0.532 }
   ];
 
-  // Painted trees & cypresses across terrain-base.jpg that gently sway in the coastal breeze!
-  // Each patch is pre-feathered once from terrain-base.jpg for seamless 60fps sway with zero edges.
-  const SWAYING_MAP_TREES = [
-    // Far-left cypress grove & upper trees (strictly left/behind mosque)
-    { nx: 0.036, ny: 0.262, rx: 0.032, ry: 0.044, amp: 0.058, speed: 1.55, phase: 0.2 },
-    { nx: 0.080, ny: 0.244, rx: 0.030, ry: 0.046, amp: 0.062, speed: 1.48, phase: 0.9 },
-    { nx: 0.142, ny: 0.222, rx: 0.034, ry: 0.046, amp: 0.056, speed: 1.60, phase: 1.6 },
-    // Upper coastal oaks behind mosque & bay overlook
-    { nx: 0.300, ny: 0.252, rx: 0.056, ry: 0.034, amp: 0.042, speed: 1.32, phase: 2.1 },
-    { nx: 0.388, ny: 0.260, rx: 0.056, ry: 0.036, amp: 0.044, speed: 1.28, phase: 2.8 },
-    { nx: 0.630, ny: 0.250, rx: 0.052, ry: 0.030, amp: 0.040, speed: 1.38, phase: 3.4 },
-    // Upper-right cypresses & trees behind/beside cottage
-    { nx: 0.722, ny: 0.278, rx: 0.058, ry: 0.036, amp: 0.044, speed: 1.40, phase: 4.1 },
-    { nx: 0.900, ny: 0.238, rx: 0.032, ry: 0.048, amp: 0.062, speed: 1.62, phase: 4.7 },
-    { nx: 0.952, ny: 0.244, rx: 0.032, ry: 0.048, amp: 0.060, speed: 1.52, phase: 5.3 },
-    { nx: 0.950, ny: 0.308, rx: 0.048, ry: 0.036, amp: 0.045, speed: 1.34, phase: 0.6 },
-    // Mid-left oak & cypress beside mini waterfall & plaza
-    { nx: 0.046, ny: 0.356, rx: 0.054, ry: 0.038, amp: 0.045, speed: 1.30, phase: 1.3 },
-    { nx: 0.088, ny: 0.420, rx: 0.030, ry: 0.042, amp: 0.060, speed: 1.56, phase: 2.4 },
-    { nx: 0.046, ny: 0.474, rx: 0.054, ry: 0.040, amp: 0.044, speed: 1.26, phase: 3.1 },
-    { nx: 0.124, ny: 0.588, rx: 0.032, ry: 0.044, amp: 0.062, speed: 1.58, phase: 3.8 },
-    // Mid-right tall cypress & large right-edge oak
-    { nx: 0.968, ny: 0.492, rx: 0.032, ry: 0.046, amp: 0.062, speed: 1.50, phase: 4.4 },
-    { nx: 0.946, ny: 0.608, rx: 0.064, ry: 0.044, amp: 0.046, speed: 1.24, phase: 5.1 },
-    // Center-right cypress above pavilion & lower foreground cypresses/oaks
-    { nx: 0.684, ny: 0.690, rx: 0.028, ry: 0.036, amp: 0.058, speed: 1.64, phase: 1.9 },
-    { nx: 0.068, ny: 0.822, rx: 0.038, ry: 0.052, amp: 0.060, speed: 1.46, phase: 2.7 },
-    { nx: 0.922, ny: 0.870, rx: 0.038, ry: 0.052, amp: 0.062, speed: 1.52, phase: 3.5 },
-    { nx: 0.735, ny: 0.940, rx: 0.042, ry: 0.052, amp: 0.058, speed: 1.42, phase: 4.9 }
-  ];
+  // New uniform maps have open lawns (no static painted background trees to sway)
+  const SWAYING_MAP_TREES = [];
 
-  // Smooth perspective depth scaling as character walks further north (0.70x at mosque/crossing)
-  // through the central courtyard (0.98x, proportional to street lamps) to foreground (1.24x)!
+  // Clean 4-direction compass facing for the dedicated 4-direction x 4-frame walk cycle
+  function directionFromDelta(vx, dy) {
+    if (Math.abs(vx) >= Math.abs(dy) * 0.85) {
+      return vx >= 0 ? "right" : "left";
+    }
+    return dy >= 0 ? "down" : "up";
+  }
+
+  // Smooth perspective depth scaling from far northern hilltop (0.52x) through central plaza (0.94x) to foreground (1.18x)
   function depthScale(ny) {
-    const t = Math.max(0, Math.min(1, (ny - 0.34) / 0.60));
-    return 0.70 + t * 0.54;
+    const t = Math.max(0, Math.min(1, (ny - 0.10) / 0.82));
+    return 0.52 + t * 0.66;
   }
 
   function edgeDist(a, b) {
@@ -248,6 +253,7 @@
         moving: false,
         sitting: false,
         sitBench: null,
+        sitElapsed: 0,
         paused: false,
         idleTimer: 2.4,
         fastMode: false,
@@ -259,6 +265,12 @@
 
       this.trail = [];
       this.trailTimer = 0;
+      this.walkTarget = null; // { nx, ny, life } subtle golden ripple on clicked dry-stone spot
+      this.pointerDragging = false;
+      this.lastDragWalkAt = 0;
+      this.activeScrollZone = null; // Shown ONLY when hovered, highlighted, or clicked!
+      this.activeScrollTimer = 0;
+      this.scrollFade = { id: null, alpha: 0 };
 
       this.petals = Array.from({ length: 14 }, (_, i) => ({
         nx: 0.08 + ((i * 0.17) % 0.84),
@@ -319,6 +331,7 @@
         }
         this.farmer.sitting = false;
         this.farmer.sitBench = null;
+        this.farmer.sitElapsed = 0;
         this.farmer.edgeFrom = this.farmer.currentNode;
         this.farmer.edgeTo = null;
       }
@@ -355,6 +368,17 @@
         grove: "pergolaSteps",
         plaza: "plazaS"
       };
+      const zoneAlias = {
+        cottage: "farmhouse",
+        mosque: "farmhouse",
+        about: "about",
+        quran: "quran",
+        grove: "field"
+      };
+      if (zoneAlias[alias]) {
+        this.activeScrollZone = zoneAlias[alias];
+        this.activeScrollTimer = 2.6;
+      }
       const target = mapAlias[alias] || "plazaS";
       const queue = this.planRouteTo(target);
 
@@ -362,6 +386,7 @@
       this._arriveFailsafe = null;
 
       this.farmer.pathQueue = queue;
+      this.farmer.customStop = null;
       this.farmer.fastMode = true;
       this.farmer.arriveFace = WAYPOINTS[target].face || "down";
       this.farmer.onArrive = onArrive;
@@ -401,13 +426,107 @@
       }
     }
 
+    // Find closest valid dry-stone point on any WAYPOINTS edge so user clicks NEVER step on water or gardens!
+    findClosestDryPoint(nx, ny) {
+      let best = null;
+      const seen = new Set();
+      for (const [idA, a] of Object.entries(WAYPOINTS)) {
+        for (const idB of a.neighbors) {
+          const key = idA < idB ? `${idA}|${idB}` : `${idB}|${idA}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const b = WAYPOINTS[idB];
+          if (!b) continue;
+          const ax = a.nx * MAP_ASPECT, ay = a.ny;
+          const bx = b.nx * MAP_ASPECT, by = b.ny;
+          const px = nx * MAP_ASPECT, py = ny;
+          const dx = bx - ax, dy = by - ay;
+          const len2 = dx * dx + dy * dy || 1e-9;
+          const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+          const cx = ax + dx * t, cy = ay + dy * t;
+          const dist = Math.hypot(px - cx, py - cy);
+          if (!best || dist < best.dist) {
+            best = {
+              idA,
+              idB,
+              t,
+              nx: a.nx + (b.nx - a.nx) * t,
+              ny: a.ny + (b.ny - a.ny) * t,
+              dist
+            };
+          }
+        }
+      }
+      return best;
+    }
+
+    // Walk smoothly along the walkways & plain grass to where user clicked/pointed (including bench, tree base & hilltop!)
+    walkToMapPoint(nx, ny) {
+      if (nx < 0 || nx > 1 || ny < 0.08 || ny > 0.99) return;
+      this.cancelPendingArrival();
+      this.farmer.paused = false;
+
+      // 1. Clicking right on the wooden bench -> walk over and sit properly on the bench!
+      const benchDist = Math.hypot((nx - 0.878) * MAP_ASPECT, ny - 0.516);
+      if (benchDist < 0.050) {
+        const queue = this.planRouteTo("stopBenchR");
+        this.farmer.pathQueue = queue;
+        this.farmer.customStop = null;
+        this.farmer.fastMode = false;
+        this.farmer.arriveFace = "down";
+        this.farmer.idleTimer = 6.5;
+        this.walkTarget = { nx: 0.888, ny: 0.520, life: 1.0 };
+        return;
+      }
+
+      // 2. Clicking the bottom/base of the Grand Oak tree -> walk over and sit peacefully under the tree!
+      const treeBaseDist = Math.hypot((nx - 0.512) * MAP_ASPECT, ny - 0.604);
+      if (treeBaseDist < 0.054) {
+        const queue = this.planRouteTo("stopTreeBase");
+        this.farmer.pathQueue = queue;
+        this.farmer.customStop = null;
+        this.farmer.fastMode = false;
+        this.farmer.arriveFace = "down";
+        this.farmer.idleTimer = 6.5;
+        this.walkTarget = { nx: 0.489, ny: 0.616, life: 1.0 };
+        return;
+      }
+
+      const closest = this.findClosestDryPoint(nx, ny);
+      if (!closest) return;
+
+      const targetNode = closest.t <= 0.5 ? closest.idA : closest.idB;
+      const queue = this.planRouteTo(targetNode);
+      this.farmer.pathQueue = queue;
+      this.farmer.fastMode = false;
+      this.farmer.arriveFace = "down";
+      this.farmer.idleTimer = 5.0; // Rests peacefully for 5s, then returns to auto-walking!
+
+      // If projected point lies cleanly mid-segment, walk to the exact point along that dry edge
+      if (closest.t > 0.14 && closest.t < 0.86 && !WAYPOINTS[closest.idA].bench && !WAYPOINTS[closest.idB].bench) {
+        this.farmer.customStop = {
+          nx: closest.nx,
+          ny: closest.ny,
+          edgeFrom: targetNode,
+          edgeTo: targetNode === closest.idA ? closest.idB : closest.idA
+        };
+      } else {
+        this.farmer.customStop = null;
+      }
+
+      this.walkTarget = { nx: closest.nx, ny: closest.ny, life: 1.0 };
+    }
+
     getSkyTheme() {
-      const mode = this.state?.settings?.skyMode || "day";
+      const mode = this.state?.settings?.skyMode || "auto";
       if (mode !== "auto") return mode;
-      const hour = new Date().getHours();
-      if (hour >= 19 || hour < 5) return "night";
-      if ((hour >= 17 && hour < 19) || (hour >= 5 && hour < 7)) return "sunset";
-      return "day";
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      if (mins >= 270 && mins < 450) return "dawn";       // 4:30 AM – 7:29 AM (Fajr / Sunrise)
+      if (mins >= 450 && mins < 870) return "day";        // 7:30 AM – 2:29 PM (Noon / Dhuhr)
+      if (mins >= 870 && mins < 1035) return "afternoon"; // 2:30 PM – 5:14 PM (Afternoon / Asr)
+      if (mins >= 1035 && mins < 1125) return "sunset";   // 5:15 PM – 6:44 PM (Sunset / Maghrib)
+      return "night";                                     // 6:45 PM – 4:29 AM (Night / Isha)
     }
 
     resize() {
@@ -461,16 +580,37 @@
     bindEvents() {
       window.addEventListener("resize", () => this.resize());
 
+      this.canvas.addEventListener("pointerdown", (ev) => {
+        const pos = this.pointerToLocal(ev);
+        if (this.hitFarmer(pos.x, pos.y) || this.hitZone(pos.x, pos.y)) return;
+        this.pointerDragging = true;
+      });
+
+      window.addEventListener("pointerup", () => {
+        this.pointerDragging = false;
+      });
+
       this.canvas.addEventListener("pointermove", (ev) => {
         const pos = this.pointerToLocal(ev);
         this.hoveringFarmer = this.hitFarmer(pos.x, pos.y);
         this.hoveredZone = this.hoveringFarmer ? null : this.hitZone(pos.x, pos.y);
         this.canvas.style.cursor = this.hoveringFarmer || this.hoveredZone ? "pointer" : "default";
+
+        // Smoothly follow pointer while pressing & dragging on the stone paths
+        if (this.pointerDragging && !this.hoveringFarmer && !this.hoveredZone) {
+          const now = performance.now();
+          if (now - this.lastDragWalkAt > 240) {
+            this.lastDragWalkAt = now;
+            const m = this.mapRect;
+            this.walkToMapPoint((pos.x - m.x) / m.w, (pos.y - m.y) / m.h);
+          }
+        }
       });
 
       this.canvas.addEventListener("pointerleave", () => {
         this.hoveredZone = null;
         this.hoveringFarmer = false;
+        this.pointerDragging = false;
         this.canvas.style.cursor = "default";
       });
 
@@ -486,16 +626,24 @@
         }
 
         const zone = this.hitZone(pos.x, pos.y);
-        if (!zone) return;
-        if (zone.id === "farmhouse" && this.callbacks.onFarmhouseClick) {
-          this.callbacks.onFarmhouseClick();
-        } else if (zone.id === "about" && this.callbacks.onAboutClick) {
-          this.callbacks.onAboutClick();
-        } else if (zone.id === "quran" && this.callbacks.onQuranClick) {
-          this.callbacks.onQuranClick();
-        } else if (zone.id === "field" && this.callbacks.onFieldClick) {
-          this.callbacks.onFieldClick();
+        if (zone) {
+          if (zone.id === "farmhouse" && this.callbacks.onFarmhouseClick) {
+            this.callbacks.onFarmhouseClick();
+          } else if (zone.id === "about" && this.callbacks.onAboutClick) {
+            this.callbacks.onAboutClick();
+          } else if (zone.id === "quran" && this.callbacks.onQuranClick) {
+            this.callbacks.onQuranClick();
+          } else if (zone.id === "field" && this.callbacks.onFieldClick) {
+            this.callbacks.onFieldClick();
+          }
+          return;
         }
+
+        // Open map click/tap: walk smoothly along the dry stone paths to where user pointed/clicked!
+        const m = this.mapRect;
+        const nx = (pos.x - m.x) / m.w;
+        const ny = (pos.y - m.y) / m.h;
+        this.walkToMapPoint(nx, ny);
       });
     }
 
@@ -540,6 +688,24 @@
         if (this.farmer.bubbleTimer <= 0) this.farmer.statusBubble = null;
       }
 
+      if (this.activeScrollTimer > 0) {
+        this.activeScrollTimer -= dt;
+        if (this.activeScrollTimer <= 0) this.activeScrollZone = null;
+      }
+
+      // Smooth fade for hover/click parchment scroll ribbon (hidden when idle!)
+      const desiredScrollId = this.hoveredZone?.id || this.activeScrollZone;
+      if (desiredScrollId) {
+        if (this.scrollFade.id !== desiredScrollId) {
+          this.scrollFade.id = desiredScrollId;
+          this.scrollFade.alpha = Math.min(this.scrollFade.alpha, 0.25);
+        }
+        this.scrollFade.alpha = Math.min(1, this.scrollFade.alpha + dt * 7.5);
+      } else {
+        this.scrollFade.alpha = Math.max(0, this.scrollFade.alpha - dt * 5.5);
+        if (this.scrollFade.alpha <= 0.01) this.scrollFade.id = null;
+      }
+
       if (!this.farmer.paused) {
         if (this.farmer.pathQueue.length > 0) {
           const nextId = this.farmer.pathQueue[0];
@@ -561,20 +727,28 @@
             this.farmer.pathQueue.shift();
 
             if (this.farmer.pathQueue.length === 0) {
+              // If user clicked a mid-segment dry-stone spot, finish stepping along that edge to customStop!
+              if (this.farmer.customStop) {
+                this.farmer.edgeFrom = this.farmer.customStop.edgeFrom;
+                this.farmer.edgeTo = this.farmer.customStop.edgeTo;
+                return;
+              }
               this.farmer.moving = false;
               this.farmer.dir = this.farmer.arriveFace || pt.face || "down";
               this.farmer.fastMode = false;
 
-              // If she arrived at a wooden bench spur, smoothly hop onto the bench seat to sit!
+              // If she arrived at a wooden bench or tree base, smoothly sit (sit_1 -> sit_dua -> sit_1)!
               if (pt.bench && BENCH_BY_NODE[nextId]) {
                 this.farmer.sitting = true;
                 this.farmer.sitBench = BENCH_BY_NODE[nextId];
+                this.farmer.sitElapsed = 0;
                 this.farmer.dir = this.farmer.sitBench.face || "down";
-                this.farmer.idleTimer = 5.5 + Math.random() * 2.5;
+                this.farmer.idleTimer = 8.0 + Math.random() * 2.5;
               } else {
                 this.farmer.sitting = false;
                 this.farmer.sitBench = null;
-                this.farmer.idleTimer = 2.6 + Math.random() * 2.2;
+                this.farmer.sitElapsed = 0;
+                this.farmer.idleTimer = Math.max(this.farmer.idleTimer || 0, 2.6 + Math.random() * 2.2);
               }
 
               if (typeof this.farmer.onArrive === "function") {
@@ -591,27 +765,56 @@
             this.farmer.nx += dx * ratio;
             this.farmer.ny += dy * ratio;
 
-            if (Math.abs(vxDist) >= Math.abs(dy)) {
-              this.farmer.dir = dx < 0 ? "left" : "right";
-            } else {
-              this.farmer.dir = dy < 0 ? "up" : "down";
-            }
+            this.farmer.dir = directionFromDelta(vxDist, dy);
             this.farmer.moving = true;
-            this.farmer.animTime += dt * (this.farmer.fastMode ? 9.5 : 5.4);
+            this.farmer.animTime += dt * (this.farmer.fastMode ? 9.6 : 5.6);
+          }
+        } else if (this.farmer.customStop) {
+          const cs = this.farmer.customStop;
+          const dx = cs.nx - this.farmer.nx;
+          const dy = cs.ny - this.farmer.ny;
+          const vxDist = dx * MAP_ASPECT;
+          const dist = Math.hypot(vxDist, dy);
+          const pScale = depthScale(this.farmer.ny);
+          const speed = 0.085 * (0.76 + pScale * 0.24);
+          if (dist <= 0.006) {
+            this.farmer.nx = cs.nx;
+            this.farmer.ny = cs.ny;
+            this.farmer.customStop = null;
+            this.farmer.moving = false;
+            this.farmer.dir = "down";
+            this.farmer.idleTimer = 5.0; // Rests at clicked spot, then returns to auto-walking!
+          } else {
+            const step = Math.min(dist, speed * dt);
+            const ratio = step / dist;
+            this.farmer.nx += dx * ratio;
+            this.farmer.ny += dy * ratio;
+            this.farmer.dir = directionFromDelta(vxDist, dy);
+            this.farmer.moving = true;
+            this.farmer.animTime += dt * 6.0;
           }
         } else {
           this.farmer.moving = false;
           this.farmer.edgeTo = null;
+          if (this.farmer.sitting) {
+            this.farmer.sitElapsed += dt;
+          }
           this.farmer.idleTimer -= dt;
           if (this.farmer.idleTimer <= 0) {
             const choices = IDLE_DESTS.filter((id) => id !== this.farmer.currentNode);
             const pick = choices[Math.floor(Math.random() * choices.length)] || "plazaS";
             this.farmer.pathQueue = this.planRouteTo(pick);
+            this.farmer.customStop = null;
             this.farmer.arriveFace = WAYPOINTS[pick].face || "down";
             this.farmer.fastMode = false;
             this.farmer.idleTimer = 3.0 + Math.random() * 2.5;
           }
         }
+      }
+
+      if (this.walkTarget) {
+        this.walkTarget.life -= dt * 0.9;
+        if (this.walkTarget.life <= 0) this.walkTarget = null;
       }
 
       this.trailTimer -= dt;
@@ -647,28 +850,51 @@
       const ctx = this.ctx;
       const theme = this.getSkyTheme();
       const m = this.mapRect;
-      const terrainImg = global.DhikrAssets.getImage("terrainBase") || global.DhikrAssets.getImage("estateMap");
+      const terrainImg =
+        global.DhikrAssets.getImage(`terrain_${theme}`) ||
+        global.DhikrAssets.getImage("terrain_day") ||
+        global.DhikrAssets.getImage("terrainBase");
+
+      const skyPalettes = {
+        dawn:      { top: "#4f629c", mid: "#5c70aa", bot: "#687db7", seam: "rgba(104, 125, 183,", sea: "#4d78a6", land1: "#6b8856", land2: "#4d6742" },
+        day:       { top: "#2c95f2", mid: "#3da3f8", bot: "#4cb0fd", seam: "rgba(76, 176, 253,",  sea: "#2d9ad1", land1: "#95bd55", land2: "#6f9740" },
+        afternoon: { top: "#3f8fd9", mid: "#4f9ce1", bot: "#5da8e9", seam: "rgba(93, 168, 233,",  sea: "#2e96cb", land1: "#9fbf4c", land2: "#79983a" },
+        sunset:    { top: "#533b72", mid: "#674982", bot: "#7a5791", seam: "rgba(122, 87, 145,",  sea: "#676c82", land1: "#968c48", land2: "#6f6937" },
+        night:     { top: "#091024", mid: "#0c152b", bot: "#0f1932", seam: "rgba(15, 25, 50,",    sea: "#2a4768", land1: "#455e57", land2: "#314641" }
+      };
+      const pal = skyPalettes[theme] || skyPalettes.day;
 
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
 
-      // 1. Seamless atmospheric backdrop:
-      // - On lean phones (m.y > 0), extends the exact coastal sky blue (#64b3fb) cleanly above the horizon!
-      // - On wide desktop/tablet screens (this.width > m.w), renders lush cinema wings!
+      // 1. Seamless atmospheric backdrop matched to the active Time-of-Day scene!
       if (m.y > 0) {
-        const skyExt = ctx.createLinearGradient(0, 0, 0, m.y + 32);
-        skyExt.addColorStop(0, "#4b9ee8");
-        skyExt.addColorStop(0.65, "#60aef7");
-        skyExt.addColorStop(1, "#64b3fb");
+        const skyExt = ctx.createLinearGradient(0, 0, 0, m.y + 34);
+        skyExt.addColorStop(0, pal.top);
+        skyExt.addColorStop(0.65, pal.mid);
+        skyExt.addColorStop(1, pal.bot);
         ctx.fillStyle = skyExt;
-        ctx.fillRect(0, 0, this.width, m.y + 32);
+        ctx.fillRect(0, 0, this.width, m.y + 34);
+
+        if (theme === "night") {
+          for (let i = 0; i < 18; i++) {
+            const sx = ((i * 73.1 + 19) % 100) / 100 * this.width;
+            const sy = ((i * 41.7 + 11) % 88) / 100 * m.y;
+            const tw = 0.35 + 0.65 * Math.pow(Math.sin(this.time * (1.2 + (i % 4) * 0.4) + i * 2.1), 2);
+            ctx.fillStyle = `rgba(235, 245, 255, ${(tw * 0.8).toFixed(2)})`;
+            const r = i % 3 === 0 ? 1.5 : 1.0;
+            ctx.beginPath();
+            ctx.arc(sx, sy, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
       if (this.width > m.w + 2) {
         const bgGrad = ctx.createLinearGradient(0, 0, 0, this.height);
-        bgGrad.addColorStop(0, "#64b3fb");
-        bgGrad.addColorStop(0.25, "#59bfe0");
-        bgGrad.addColorStop(0.32, "#8fc466");
-        bgGrad.addColorStop(1, "#6ea64d");
+        bgGrad.addColorStop(0, pal.top);
+        bgGrad.addColorStop(0.25, pal.sea);
+        bgGrad.addColorStop(0.32, pal.land1);
+        bgGrad.addColorStop(1, pal.land2);
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, this.width, this.height);
 
@@ -683,21 +909,24 @@
         }
       }
 
-      // 2. Empty Coastal Garden Estate Terrain Base (1024x1792!)
+      // 2. Time-of-Day Coastal Garden Estate Terrain Base
       if (terrainImg) {
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(terrainImg, m.x, m.y, m.w, m.h);
 
-        // Soft feathered sky bridge on lean phones so the top edge of terrain-base.jpg melts into the extended sky
+        // Soft feathered sky bridge on lean phones so the top edge melts into the extended sky
         if (m.y > 2) {
-          const seamG = ctx.createLinearGradient(0, m.y - 6, 0, m.y + 28);
-          seamG.addColorStop(0, "rgba(100, 179, 251, 0.96)");
-          seamG.addColorStop(0.55, "rgba(100, 179, 251, 0.45)");
-          seamG.addColorStop(1, "rgba(100, 179, 251, 0)");
+          const seamG = ctx.createLinearGradient(0, m.y - 6, 0, m.y + 30);
+          seamG.addColorStop(0, `${pal.seam} 0.96)`);
+          seamG.addColorStop(0.55, `${pal.seam} 0.45)`);
+          seamG.addColorStop(1, `${pal.seam} 0)`);
           ctx.fillStyle = seamG;
-          ctx.fillRect(m.x, m.y - 6, m.w, 34);
+          ctx.fillRect(m.x, m.y - 6, m.w, 36);
         }
       }
+
+      // 2.4 Celestial Sun / Crescent Moon (responsive to visible sky height across desktop & tall phones!)
+      this.drawCelestialBody(ctx, m, theme);
 
       // 2.5 Slowly Drifting Storybook Clouds across the upper coastal sky!
       this.drawDriftingClouds(ctx, m, theme);
@@ -710,15 +939,27 @@
         this.drawSwayingMapTrees(ctx, m, terrainImg);
       }
 
-      // 4. Register clickable landmark zones (Cozy Cottage has no label, opens About when tapped!)
+      // 4. Register clickable landmark zones (matched to new placement.svg!)
       this.zones = [
-        { id: "farmhouse", x: m.x + m.w * 0.07, y: m.y + m.h * 0.16, w: m.w * 0.33, h: m.h * 0.22 }, // Coastal Mosque -> Salah Times
-        { id: "about",     x: m.x + m.w * 0.69, y: m.y + m.h * 0.27, w: m.w * 0.27, h: m.h * 0.15 }, // Cozy Cottage (unlabeled) -> About
-        { id: "quran",     x: m.x + m.w * 0.68, y: m.y + m.h * 0.60, w: m.w * 0.29, h: m.h * 0.20 }, // Marble Pavilion -> Quran
-        { id: "field",     x: m.x + m.w * 0.04, y: m.y + m.h * 0.62, w: m.w * 0.34, h: m.h * 0.18 }  // Jasmine Pergola -> Plant Dhikr
+        { id: "farmhouse", x: m.x + m.w * 0.01, y: m.y + m.h * 0.03, w: m.w * 0.36, h: m.h * 0.19 }, // Coastal Mosque -> Salah Times
+        { id: "about",     x: m.x + m.w * 0.70, y: m.y + m.h * 0.30, w: m.w * 0.25, h: m.h * 0.13 }, // Cozy Cottage -> About
+        { id: "quran",     x: m.x + m.w * 0.67, y: m.y + m.h * 0.62, w: m.w * 0.30, h: m.h * 0.21 }, // Marble Pavilion -> Quran
+        { id: "field",     x: m.x + m.w * 0.01, y: m.y + m.h * 0.54, w: m.w * 0.31, h: m.h * 0.16 }  // Jasmine Pergola -> Plant Dhikr
       ];
 
-      // 5. Footstep dust puffs & sparkles on the stone paths (underneath sprites!)
+      // 5. Footstep dust puffs, sparkles & click-to-walk target ring on the stone paths (underneath sprites!)
+      if (this.walkTarget) {
+        const tx = m.x + this.walkTarget.nx * m.w;
+        const ty = m.y + this.walkTarget.ny * m.h;
+        const lp = 1 - this.walkTarget.life;
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 236, 148, ${(this.walkTarget.life * 0.9).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(tx, ty, 6 + lp * 14, 2.5 + lp * 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       for (const p of this.trail) {
         const px = m.x + p.nx * m.w;
         const py = m.y + p.ny * m.h;
@@ -748,61 +989,85 @@
 
       for (const entry of renderQueue) {
         if (entry.kind === "object") {
-          this.drawSceneObject(ctx, m, entry.obj);
+          this.drawSceneObject(ctx, m, entry.obj, theme);
         } else {
-          this.drawFarmer(ctx, m);
+          this.drawFarmer(ctx, m, theme);
         }
       }
 
-      // 7. World-Integrated Handcrafted Architectural Signposts anchored cleanly beside the 3 landmarks
-      const totalPlanted = this.state?.stats?.totalPlanted || 0;
-      const signScale = Math.max(0.84, Math.min(1.06, m.w / 450));
-      this.drawWorldSignpost(ctx, {
-        x: m.x + m.w * 0.232,
-        y: m.y + m.h * 0.364,
-        label: "Salah Times",
-        variant: "mosque",
-        scale: signScale,
-        highlight: this.hoveredZone?.id === "farmhouse"
-      });
-      this.drawWorldSignpost(ctx, {
-        x: m.x + m.w * 0.818,
-        y: m.y + m.h * 0.778,
-        label: "Quran",
-        variant: "marble",
-        scale: signScale,
-        highlight: this.hoveredZone?.id === "quran"
-      });
-      this.drawWorldSignpost(ctx, {
-        x: m.x + m.w * 0.192,
-        y: m.y + m.h * 0.766,
-        label: totalPlanted ? `Plant Dhikr · ${totalPlanted}` : "Plant Dhikr",
-        variant: "garden",
-        scale: signScale,
-        highlight: this.hoveredZone?.id === "field"
-      });
+      // 7. Fantasy Parchment Scroll Ribbons:
+      // - On Mobile/Touch (no hover): automatically show Salah Times, Plant Dhikr & Quran (+ About when tapped!)
+      // - On Desktop (hover pointer): clean estate when idle, smoothly unfurl scroll on hover/highlight/click!
+      const scrollConfigs = {
+        farmhouse: { nx: 0.192, ny: 0.016, label: "Salah Times" },
+        about:     { nx: 0.822, ny: 0.282, label: "About" },
+        quran:     { nx: 0.822, ny: 0.604, label: "Quran" },
+        field:     { nx: 0.163, ny: 0.528, label: "Plant Dhikr" }
+      };
+      const isMobile =
+        window.innerWidth <= 768 ||
+        (window.matchMedia && window.matchMedia("(hover: none), (pointer: coarse)").matches);
+      const baseScale = Math.max(0.80, Math.min(1.04, m.w / 450));
+
+      if (isMobile) {
+        const autoIds = ["farmhouse", "field", "quran"];
+        for (const id of autoIds) {
+          const sc = scrollConfigs[id];
+          const isActive = this.scrollFade.id === id;
+          this.drawParchmentScrollBanner(ctx, {
+            x: m.x + m.w * sc.nx,
+            y: m.y + m.h * sc.ny,
+            label: sc.label,
+            scale: baseScale * (isActive ? 0.96 : 0.88),
+            alpha: 1
+          });
+        }
+        if (this.scrollFade.id === "about" && this.scrollFade.alpha > 0.01) {
+          const sc = scrollConfigs.about;
+          this.drawParchmentScrollBanner(ctx, {
+            x: m.x + m.w * sc.nx,
+            y: m.y + m.h * sc.ny,
+            label: sc.label,
+            scale: baseScale * 0.94,
+            alpha: this.scrollFade.alpha
+          });
+        }
+      } else if (this.scrollFade.id && this.scrollFade.alpha > 0.01) {
+        const sc = scrollConfigs[this.scrollFade.id];
+        if (sc) {
+          this.drawParchmentScrollBanner(ctx, {
+            x: m.x + m.w * sc.nx,
+            y: m.y + m.h * sc.ny,
+            label: sc.label,
+            scale: baseScale,
+            alpha: this.scrollFade.alpha
+          });
+        }
+      }
 
       // 8. Drifting breeze petals, leaves & sunlit butterflies
       this.drawAmbientBreeze(ctx, m, theme);
 
-      // 9. Sunset / Night warm lantern glow overlay
-      if (theme === "sunset") {
-        ctx.fillStyle = "rgba(235, 128, 52, 0.15)";
-        ctx.fillRect(0, 0, this.width, this.height);
+      // 9. Warm lantern & ambient glow matched to each painted Time-of-Day scene
+      if (theme === "dawn") {
         for (const obj of SCENE_OBJECTS) {
           if (obj.glow) {
-            this.drawWarmGlow(ctx, m.x + obj.nx * m.w, m.y + (obj.ny - obj.hFrac * 0.82) * m.h, m.w * 0.09);
+            this.drawWarmGlow(ctx, m.x + obj.nx * m.w, m.y + (obj.ny - obj.hFrac * 0.80) * m.h, m.w * 0.075);
+          }
+        }
+      } else if (theme === "sunset") {
+        for (const obj of SCENE_OBJECTS) {
+          if (obj.glow) {
+            this.drawWarmGlow(ctx, m.x + obj.nx * m.w, m.y + (obj.ny - obj.hFrac * 0.80) * m.h, m.w * 0.095);
           }
         }
       } else if (theme === "night") {
-        ctx.fillStyle = "rgba(16, 26, 58, 0.42)";
-        ctx.fillRect(0, 0, this.width, this.height);
-        this.drawWarmGlow(ctx, m.x + m.w * 0.232, m.y + m.h * 0.28, m.w * 0.22);
-        this.drawWarmGlow(ctx, m.x + m.w * 0.818, m.y + m.h * 0.69, m.w * 0.20);
-        this.drawWarmGlow(ctx, m.x + m.w * 0.824, m.y + m.h * 0.36, m.w * 0.16);
+        this.drawWarmGlow(ctx, m.x + m.w * 0.192, m.y + m.h * 0.16, m.w * 0.19);
+        this.drawWarmGlow(ctx, m.x + m.w * 0.822, m.y + m.h * 0.74, m.w * 0.19);
+        this.drawWarmGlow(ctx, m.x + m.w * 0.822, m.y + m.h * 0.37, m.w * 0.15);
         for (const obj of SCENE_OBJECTS) {
           if (obj.glow) {
-            this.drawWarmGlow(ctx, m.x + obj.nx * m.w, m.y + (obj.ny - obj.hFrac * 0.82) * m.h, m.w * 0.13);
+            this.drawWarmGlow(ctx, m.x + obj.nx * m.w, m.y + (obj.ny - obj.hFrac * 0.80) * m.h, m.w * 0.13);
           }
         }
       }
@@ -810,7 +1075,7 @@
       ctx.restore();
     }
 
-    drawSceneObject(ctx, m, obj) {
+    drawSceneObject(ctx, m, obj, theme = "day") {
       const img = global.DhikrAssets.getImage(obj.key);
       if (!img) return;
 
@@ -819,11 +1084,22 @@
       const cx = m.x + obj.nx * m.w;
       const cy = m.y + obj.ny * m.h;
 
+      const spriteFilter =
+        theme === "night"
+          ? "brightness(0.74) saturate(0.86) hue-rotate(-10deg)"
+          : theme === "dawn"
+            ? "brightness(0.92) saturate(1.02) sepia(0.10)"
+            : theme === "afternoon"
+              ? "brightness(0.98) saturate(1.06) sepia(0.10)"
+              : theme === "sunset"
+                ? "brightness(0.94) saturate(1.16) sepia(0.24)"
+                : "none";
+
       if (!obj.noShadow && obj.shadowRx && obj.shadowRy) {
         ctx.save();
         const shGrad = ctx.createRadialGradient(cx, cy - 2, 2, cx, cy - 2, m.w * obj.shadowRx);
-        shGrad.addColorStop(0, "rgba(42, 54, 24, 0.26)");
-        shGrad.addColorStop(0.65, "rgba(42, 54, 24, 0.10)");
+        shGrad.addColorStop(0, theme === "night" ? "rgba(8, 16, 36, 0.36)" : "rgba(42, 54, 24, 0.26)");
+        shGrad.addColorStop(0.65, theme === "night" ? "rgba(8, 16, 36, 0.14)" : "rgba(42, 54, 24, 0.10)");
         shGrad.addColorStop(1, "rgba(42, 54, 24, 0)");
         ctx.fillStyle = shGrad;
         ctx.beginPath();
@@ -835,7 +1111,7 @@
       // Split Back / Front Stone Ring Planter so the Grand Central Oak truly grows INSIDE the stone circle!
       if (obj.clipHalf === "back") {
         ctx.save();
-        // Rich shaded grass soil fill inside the stone planter under the oak roots
+        if (spriteFilter !== "none") ctx.filter = spriteFilter;
         const soilG = ctx.createRadialGradient(cx, cy - dh * 0.48, 2, cx, cy - dh * 0.48, dw * 0.46);
         soilG.addColorStop(0, "rgba(74, 114, 46, 0.62)");
         soilG.addColorStop(0.7, "rgba(104, 146, 62, 0.42)");
@@ -845,7 +1121,6 @@
         ctx.ellipse(cx, cy - dh * 0.48, dw * 0.45, dh * 0.34, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Clip to the BACK half (top 54%) of the stone ring
         ctx.beginPath();
         ctx.rect(cx - dw * 0.6, cy - dh - 4, dw * 1.2, dh * 0.54 + 4);
         ctx.clip();
@@ -856,7 +1131,7 @@
 
       if (obj.clipHalf === "front") {
         ctx.save();
-        // Clip to the FRONT half (bottom 46%) of the stone ring, overlapping the bottom oak roots!
+        if (spriteFilter !== "none") ctx.filter = spriteFilter;
         ctx.beginPath();
         ctx.rect(cx - dw * 0.6, cy - dh * 0.46, dw * 1.2, dh * 0.50);
         ctx.clip();
@@ -866,6 +1141,7 @@
       }
 
       ctx.save();
+      if (spriteFilter !== "none") ctx.filter = spriteFilter;
       ctx.translate(cx, cy);
 
       if (obj.sway) {
@@ -881,54 +1157,83 @@
         ctx.scale(-1, 1);
       }
 
+      const isHoveredBuilding =
+        (obj.id === "mosque" && (this.hoveredZone?.id === "farmhouse" || this.activeScrollZone === "farmhouse")) ||
+        (obj.id === "pavilion" && (this.hoveredZone?.id === "quran" || this.activeScrollZone === "quran")) ||
+        (obj.id === "pergola" && (this.hoveredZone?.id === "field" || this.activeScrollZone === "field")) ||
+        (obj.id === "cottage" && (this.hoveredZone?.id === "about" || this.activeScrollZone === "about"));
+
+      if (isHoveredBuilding) {
+        ctx.filter =
+          spriteFilter !== "none"
+            ? `${spriteFilter} brightness(1.08) drop-shadow(0 0 6px rgba(255, 232, 146, 0.55))`
+            : "brightness(1.07) drop-shadow(0 0 6px rgba(255, 232, 146, 0.55))";
+      }
+
       ctx.drawImage(img, -dw / 2, -dh, dw, dh);
       ctx.restore();
     }
 
-    drawFarmer(ctx, m) {
+    drawFarmer(ctx, m, theme = "day") {
       const gender = this.state?.character?.gender === "male" ? "male" : "female";
       const isSitting = this.farmer.sitting && this.farmer.sitBench;
       const drawNx = isSitting ? this.farmer.sitBench.nx : this.farmer.nx;
       const drawNy = isSitting ? this.farmer.sitBench.ny : this.farmer.ny;
 
-      // Unified 4-dir x 4-frame + sitting pose lookup for BOTH Sister (sister.png) and Brother (brother.png)!
+      // Clean 4-direction x 4-frame walk cycle (contact_a -> passing_a -> contact_b -> passing_b) + sit_1 / sit_dua!
       let fImg = null;
+      let flipSpriteX = false;
+      let isMakingDua = false;
       if (isSitting) {
+        const sitT = this.farmer.sitElapsed || 0;
+        const isTreeSpot = this.farmer.sitBench.id === "grandOak";
+        // Sit peacefully in sit_1, gently raise hands in sit_dua, then lower back to sit_1
+        isMakingDua = isTreeSpot
+          ? sitT >= 1.5 && sitT < 6.0
+          : sitT >= 2.2 && sitT < 6.0;
+        fImg = isMakingDua
+          ? global.DhikrAssets.getImage(`farmer_${gender}_sit_dua`) ||
+            global.DhikrAssets.getImage(`farmer_${gender}_sit_1`)
+          : global.DhikrAssets.getImage(`farmer_${gender}_sit_1`) ||
+            global.DhikrAssets.getImage(`farmer_${gender}_down_0`);
+        flipSpriteX = !!this.farmer.sitBench.flipX;
+      } else if (this.farmer.paused) {
+        fImg = global.DhikrAssets.getImage(`farmer_${gender}_down_0`);
+      } else if (this.farmer.moving) {
+        const rawDir = this.farmer.dir || "down";
+        const dir = rawDir === "upLeft" ? "left" : rawDir === "upRight" ? "right" : rawDir;
+        const frameIdx = Math.floor(this.farmer.animTime) % 4;
         fImg =
-          global.DhikrAssets.getImage(`farmer_${gender}_sit`) ||
-          global.DhikrAssets.getImage(`farmer_${gender}_down_3`);
+          global.DhikrAssets.getImage(`farmer_${gender}_${dir}_${frameIdx}`) ||
+          global.DhikrAssets.getImage(`farmer_${gender}_down_0`);
       } else {
-        const frame = this.farmer.paused
-          ? 3 // welcoming smile when tapped!
-          : this.farmer.moving
-            ? Math.floor(this.farmer.animTime) % 4
-            : this.farmer.dir === "down" && Math.sin(this.time * 0.9) > 0.84
-              ? 3 // occasional cute happy blink smile when idle!
-              : 0;
+        const rawDir = this.farmer.dir || "down";
+        const dir = rawDir === "upLeft" ? "left" : rawDir === "upRight" ? "right" : rawDir;
         fImg =
-          global.DhikrAssets.getImage(`farmer_${gender}_${this.farmer.dir}_${frame}`) ||
+          global.DhikrAssets.getImage(`farmer_${gender}_${dir}_0`) ||
           global.DhikrAssets.getImage(`farmer_${gender}_down_0`);
       }
       if (!fImg) return;
 
       const pScale = depthScale(drawNy);
-      const baseH = m.h * 0.043 * pScale;
-      const dh = isSitting ? baseH * 0.92 : baseH;
+      const baseH = m.h * 0.049 * pScale;
+      const sitBaseH = this.farmer.sitBench?.hFrac ? m.h * this.farmer.sitBench.hFrac : baseH * 0.94;
+      const dh = isSitting ? (isMakingDua ? sitBaseH * 0.965 : sitBaseH) : baseH;
       const dw = dh * (fImg.width / fImg.height);
       const cx = m.x + drawNx * m.w;
-      const cy = m.y + drawNy * m.h;
+      const cy = m.y + drawNy * m.h + (isSitting ? 0 : dh * 0.06);
       const bob = isSitting
         ? 0
         : this.farmer.moving
-          ? Math.abs(Math.sin(this.farmer.animTime * 1.4)) * (1.8 * pScale)
+          ? Math.abs(Math.sin(this.farmer.animTime * Math.PI * 0.5)) * (1.0 * pScale)
           : 0;
 
-      // Soft seated shadow on the wooden bench planks beneath seated hips & shoes
+      // Soft seated shadow on the wooden bench planks or tree roots beneath seated hips & shoes
       if (isSitting) {
         ctx.save();
-        ctx.fillStyle = "rgba(48, 24, 10, 0.30)";
+        ctx.fillStyle = "rgba(48, 24, 10, 0.28)";
         ctx.beginPath();
-        ctx.ellipse(cx, cy - dh * 0.09, dw * 0.44, dw * 0.14, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy - dh * 0.08, dw * 0.44, dw * 0.14, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -943,18 +1248,44 @@
         ctx.restore();
       }
 
-      ctx.drawImage(fImg, cx - dw / 2, cy - dh - bob, dw, dh);
+      ctx.save();
+      if (theme === "night") {
+        ctx.filter = "brightness(0.84) saturate(0.92)";
+      } else if (theme === "dawn") {
+        ctx.filter = "brightness(0.95) sepia(0.08)";
+      } else if (theme === "afternoon") {
+        ctx.filter = "brightness(0.99) sepia(0.06)";
+      } else if (theme === "sunset") {
+        ctx.filter = "brightness(0.96) sepia(0.16)";
+      }
+      if (flipSpriteX) {
+        ctx.translate(cx, cy - dh - bob);
+        ctx.scale(-1, 1);
+        ctx.drawImage(fImg, -dw / 2, 0, dw, dh);
+      } else {
+        ctx.drawImage(fImg, cx - dw / 2, cy - dh - bob, dw, dh);
+      }
+      ctx.restore();
 
-      // Gentle peaceful sparkle drifting above her while sitting and resting on a bench
+      // Gentle peaceful sparkle drifting above while sitting (extra warm du'a shimmer when making du'a)
       if (isSitting && !this.farmer.paused) {
         const sp = (this.time * 0.65) % 1;
-        const sa = Math.sin(sp * Math.PI) * 0.85;
+        const sa = Math.sin(sp * Math.PI) * (isMakingDua ? 0.95 : 0.78);
         ctx.save();
         ctx.fillStyle = `rgba(255, 244, 172, ${sa.toFixed(2)})`;
         const sx = cx + Math.sin(this.time * 2.2) * 5;
-        const sy = cy - dh - 5 - sp * 11;
+        const sy = cy - dh - 5 - sp * 12;
         ctx.fillRect(sx - 3, sy - 0.8, 6, 1.6);
         ctx.fillRect(sx - 0.8, sy - 3, 1.6, 6);
+        if (isMakingDua) {
+          const sp2 = (this.time * 0.65 + 0.5) % 1;
+          const sa2 = Math.sin(sp2 * Math.PI) * 0.82;
+          ctx.fillStyle = `rgba(255, 232, 150, ${sa2.toFixed(2)})`;
+          const sx2 = cx - Math.sin(this.time * 1.9 + 1.1) * 7;
+          const sy2 = cy - dh - 3 - sp2 * 14;
+          ctx.fillRect(sx2 - 2.2, sy2 - 0.7, 4.4, 1.4);
+          ctx.fillRect(sx2 - 0.7, sy2 - 2.2, 1.4, 4.4);
+        }
         ctx.restore();
       }
 
@@ -970,6 +1301,146 @@
       if (this.farmer.statusBubble && !this.farmer.paused) {
         this.drawSpeechBubble(ctx, cx, cy - dh - 8, this.farmer.statusBubble);
       }
+    }
+
+    /* ============ RESPONSIVE CELESTIAL SUN & CRESCENT MOON (ADAPTS TO SKY HEIGHT!) ============ */
+    drawCelestialBody(ctx, m, theme) {
+      const horizonY = m.y + m.h * 0.080;
+      const skyH = Math.max(28, horizonY);
+      const t = this.time;
+
+      ctx.save();
+      // Clip celestial body strictly to the visible sky above the ocean horizon (allows sunrise/sunset to kiss the sea!)
+      ctx.beginPath();
+      ctx.rect(0, 0, this.width, horizonY);
+      ctx.clip();
+
+      if (theme === "night") {
+        // Gentle twinkling stars across the ENTIRE visible night sky (both desktop sky band & tall mobile sky!)
+        for (let i = 0; i < 24; i++) {
+          const sx = m.x + ((i * 37.3 + 9) % 94) / 100 * m.w;
+          const sy = Math.max(6, ((i * 53.7 + 13) % 86) / 100 * (horizonY - 8));
+          const tw = 0.28 + 0.72 * Math.pow(Math.sin(t * (1.1 + (i % 4) * 0.35) + i * 1.9), 2);
+          const sr = i % 4 === 0 ? 1.55 : 1.05;
+          ctx.fillStyle = `rgba(235, 245, 255, ${(tw * 0.78).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const moonImg = global.DhikrAssets.getImage("crescent_moon");
+        const moonSize = Math.max(28, Math.min(62, Math.min(skyH * 0.64, m.w * 0.135)));
+        const mx = m.x + m.w * 0.68;
+        const my = Math.max(moonSize * 0.54 + 4, horizonY - skyH * 0.52);
+
+        // Soft luminous silver-blue lunar halo
+        const pulse = 1 + Math.sin(t * 0.9) * 0.05;
+        const halo = ctx.createRadialGradient(mx, my, moonSize * 0.12, mx, my, moonSize * 1.15 * pulse);
+        halo.addColorStop(0, "rgba(225, 240, 255, 0.30)");
+        halo.addColorStop(0.5, "rgba(148, 192, 248, 0.12)");
+        halo.addColorStop(1, "rgba(120, 170, 240, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(mx, my, moonSize * 1.15 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (moonImg) {
+          const mw = moonSize * (moonImg.width / Math.max(1, moonImg.height));
+          ctx.drawImage(moonImg, mx - mw / 2, my - moonSize / 2, mw, moonSize);
+        }
+        ctx.restore();
+
+        // Subtle silver moonlight shimmer on the dark bay water right beneath the crescent moon
+        this.drawCelestialWaterGlow(ctx, mx, horizonY, m.h * 0.055, "rgba(206, 228, 255,", 0.26);
+        return;
+      }
+
+      // Sun styles tuned to the exact vibe & arc of each time of day
+      const sunConfigs = {
+        dawn: {
+          nx: 0.66,
+          r: Math.max(11, Math.min(25, Math.min(skyH * 0.25, m.w * 0.055))),
+          yFn: (r) => horizonY - Math.min(skyH * 0.20, r * 0.42), // Soft sunrise kissing the horizon
+          core0: "#fffdf0", core1: "#ffd7a8",
+          glow0: "rgba(255, 212, 168, 0.56)", glow1: "rgba(242, 152, 148, 0.22)", glow2: "rgba(235, 140, 150, 0)",
+          refl: "rgba(255, 214, 172,", reflA: 0.36
+        },
+        day: {
+          nx: 0.54,
+          r: Math.max(10, Math.min(22, Math.min(skyH * 0.22, m.w * 0.048))),
+          yFn: (r) => Math.max(r + 8, horizonY - skyH * 0.56), // High radiant zenith noon sun
+          core0: "#ffffff", core1: "#fff6cc",
+          glow0: "rgba(255, 252, 220, 0.58)", glow1: "rgba(255, 238, 175, 0.18)", glow2: "rgba(255, 238, 175, 0)",
+          refl: "rgba(255, 252, 225,", reflA: 0.26
+        },
+        afternoon: {
+          nx: 0.72,
+          r: Math.max(11, Math.min(25, Math.min(skyH * 0.24, m.w * 0.054))),
+          yFn: (r) => Math.max(r + 10, horizonY - skyH * 0.42), // Mellow golden afternoon sun descending right
+          core0: "#fffbe2", core1: "#ffe08a",
+          glow0: "rgba(255, 228, 146, 0.56)", glow1: "rgba(248, 186, 94, 0.22)", glow2: "rgba(248, 186, 94, 0)",
+          refl: "rgba(255, 230, 148,", reflA: 0.32
+        },
+        sunset: {
+          nx: 0.62,
+          r: Math.max(13, Math.min(29, Math.min(skyH * 0.28, m.w * 0.064))),
+          yFn: (r) => horizonY - Math.min(skyH * 0.14, r * 0.24), // Rich glowing sun setting into the sea horizon
+          core0: "#fff2c2", core1: "#ff9a52",
+          glow0: "rgba(255, 168, 96, 0.62)", glow1: "rgba(232, 102, 112, 0.26)", glow2: "rgba(190, 80, 120, 0)",
+          refl: "rgba(255, 172, 102,", reflA: 0.44
+        }
+      };
+
+      const cfg = sunConfigs[theme] || sunConfigs.day;
+      const sx = m.x + m.w * cfg.nx;
+      const sy = cfg.yFn(cfg.r);
+      const pulse = 1 + Math.sin(t * 1.1) * 0.04;
+
+      // Outer atmospheric sun bloom
+      const haloR = cfg.r * 3.8 * pulse;
+      const halo = ctx.createRadialGradient(sx, sy, cfg.r * 0.35, sx, sy, haloR);
+      halo.addColorStop(0, cfg.glow0);
+      halo.addColorStop(0.45, cfg.glow1);
+      halo.addColorStop(1, cfg.glow2);
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(sx, sy, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sun disc with warm luminous gradient
+      const disc = ctx.createRadialGradient(sx, sy - cfg.r * 0.15, cfg.r * 0.1, sx, sy, cfg.r);
+      disc.addColorStop(0, cfg.core0);
+      disc.addColorStop(1, cfg.core1);
+      ctx.fillStyle = disc;
+      ctx.beginPath();
+      ctx.arc(sx, sy, cfg.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Shimmering vertical water reflection right below the horizon line!
+      this.drawCelestialWaterGlow(ctx, sx, horizonY, m.h * 0.062, cfg.refl, cfg.reflA);
+    }
+
+    drawCelestialWaterGlow(ctx, cx, horizonY, spanY, rgbaPrefix, maxAlpha) {
+      ctx.save();
+      const t = this.time;
+      for (let i = 0; i < 6; i++) {
+        const frac = (i + 0.5) / 6;
+        const ry = horizonY + 3 + frac * spanY;
+        const rw = (28 - frac * 16) * (0.85 + 0.15 * Math.sin(t * 1.8 + i * 1.3));
+        const rx = cx + Math.sin(t * 1.4 + i * 1.7) * 3.5;
+        const a = maxAlpha * (1 - frac * 0.72);
+        const grad = ctx.createLinearGradient(rx - rw, ry, rx + rw, ry);
+        grad.addColorStop(0, `${rgbaPrefix} 0)`);
+        grad.addColorStop(0.5, `${rgbaPrefix} ${a.toFixed(3)})`);
+        grad.addColorStop(1, `${rgbaPrefix} 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, rw, 1.8 + frac * 0.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     /* ============ SLOWLY DRIFTING STORYBOOK COASTAL CLOUDS ============ */
@@ -1004,15 +1475,24 @@
       }
 
       const tintTop = theme === "sunset"
-        ? "rgba(255, 232, 204,"
-        : theme === "night"
-          ? "rgba(182, 204, 238,"
-          : "rgba(255, 254, 249,";
+        ? "rgba(255, 206, 168,"
+        : theme === "afternoon"
+          ? "rgba(255, 238, 214,"
+          : theme === "dawn"
+            ? "rgba(255, 222, 206,"
+            : theme === "night"
+              ? "rgba(136, 166, 214,"
+              : "rgba(255, 254, 249,";
       const tintBot = theme === "sunset"
-        ? "rgba(240, 178, 148,"
-        : theme === "night"
-          ? "rgba(122, 148, 194,"
-          : "rgba(206, 232, 250,";
+        ? "rgba(206, 128, 118,"
+        : theme === "afternoon"
+          ? "rgba(222, 196, 178,"
+          : theme === "dawn"
+            ? "rgba(202, 146, 164,"
+            : theme === "night"
+              ? "rgba(74, 102, 154,"
+              : "rgba(206, 232, 250,";
+      const cloudAlphaMult = theme === "night" ? 0.45 : theme === "dawn" ? 0.72 : theme === "afternoon" ? 0.86 : 1;
 
       for (const cl of clouds) {
         const span = 1.24;
@@ -1031,9 +1511,10 @@
 
         // Soft feathered cloud body
         const grad = ctx.createLinearGradient(cx, cy - r * 0.55, cx, cy + r * 0.48);
-        grad.addColorStop(0, `${tintTop} ${(cl.alpha).toFixed(2)})`);
-        grad.addColorStop(0.68, `${tintTop} ${(cl.alpha * 0.82).toFixed(2)})`);
-        grad.addColorStop(1, `${tintBot} ${(cl.alpha * 0.45).toFixed(2)})`);
+        const ca = cl.alpha * cloudAlphaMult;
+        grad.addColorStop(0, `${tintTop} ${ca.toFixed(2)})`);
+        grad.addColorStop(0.68, `${tintTop} ${(ca * 0.82).toFixed(2)})`);
+        grad.addColorStop(1, `${tintBot} ${(ca * 0.45).toFixed(2)})`);
         ctx.fillStyle = grad;
 
         ctx.beginPath();
@@ -1136,21 +1617,20 @@
       ctx.restore();
     }
 
-    /* ============ SILKY SMOOTH FLOWING WATER ============ */
+    /* ============ SILKY SMOOTH FLOWING WATER (MATCHED TO NEW UNIFORM COASTAL MAPS!) ============ */
     drawAnimatedWater(ctx, m) {
       ctx.save();
       const t = this.time;
 
-      // A. Top Coastal Turquoise Bay — rolling swells, sunlight wave shimmers & dancing sparkles
-      for (let i = 0; i < 14; i++) {
-        const phase = t * (0.48 + (i % 3) * 0.14) + i * 0.83;
-        const drift = (t * (0.014 + (i % 4) * 0.005) + i * 0.095) % 0.72;
+      // A. Upper Open Ocean — gentle rolling swells & sunlit sparkles
+      for (let i = 0; i < 12; i++) {
+        const phase = t * (0.45 + (i % 3) * 0.14) + i * 0.83;
+        const drift = (t * (0.012 + (i % 4) * 0.004) + i * 0.11) % 0.78;
         const bx = m.x + m.w * (0.04 + drift);
-        const by = m.y + m.h * (0.088 + (i % 5) * 0.028 + Math.sin(phase) * 0.0032);
-        // Stay clear of the right cliff headland above the cove
-        if (bx > m.x + m.w * 0.58 && by < m.y + m.h * 0.135) continue;
-        const rw = m.w * (0.068 + (i % 3) * 0.028);
-        const alpha = 0.09 + 0.22 * Math.pow(Math.sin(phase * 0.9 + i), 2);
+        const by = m.y + m.h * (0.090 + (i % 4) * 0.018 + Math.sin(phase) * 0.0025);
+        if (bx > m.x + m.w * 0.68 && by > m.y + m.h * 0.115) continue;
+        const rw = m.w * (0.062 + (i % 3) * 0.025);
+        const alpha = 0.08 + 0.20 * Math.pow(Math.sin(phase * 0.9 + i), 2);
 
         const g = ctx.createLinearGradient(bx - rw / 2, by, bx + rw / 2, by);
         g.addColorStop(0, "rgba(255, 255, 255, 0)");
@@ -1158,82 +1638,80 @@
         g.addColorStop(1, "rgba(255, 255, 255, 0)");
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.ellipse(bx, by, rw / 2, 2.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(bx, by, rw / 2, 2.2, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Rolling curved shoreline surf waves lapping rhythmically along the turquoise cove water edge
+      // Soft curved shoreline foam waves lapping gently onto the sandy cove beach
       ctx.lineCap = "round";
       for (let w = 0; w < 3; w++) {
-        const wp = (t * 0.36 + w / 3) % 1;
-        const advance = wp * 0.022;
+        const wp = (t * 0.34 + w / 3) % 1;
+        const advance = wp * 0.020;
         const wa = Math.pow(Math.sin(wp * Math.PI), 1.35) * 0.34;
-        ctx.strokeStyle = `rgba(245, 254, 255, ${wa.toFixed(3)})`;
-        ctx.lineWidth = 2.5 - wp * 0.8;
+        ctx.strokeStyle = `rgba(248, 254, 255, ${wa.toFixed(3)})`;
+        ctx.lineWidth = 2.4 - wp * 0.7;
         ctx.beginPath();
-        ctx.moveTo(m.x + m.w * (0.54 + advance), m.y + m.h * (0.146 + advance * 0.18));
+        ctx.moveTo(m.x + m.w * (0.46 + advance * 0.4), m.y + m.h * (0.242 + advance * 0.25));
         ctx.quadraticCurveTo(
-          m.x + m.w * (0.72 + advance * 0.75),
-          m.y + m.h * (0.172 + advance * 0.28),
-          m.x + m.w * (0.61 + advance * 0.65),
-          m.y + m.h * (0.230 + advance * 0.24)
+          m.x + m.w * (0.68 + advance * 0.6),
+          m.y + m.h * (0.254 + advance * 0.30),
+          m.x + m.w * (0.81 + advance * 0.35),
+          m.y + m.h * (0.186 + advance * 0.22)
         );
         ctx.stroke();
       }
 
-      // Gentle sunlit sea sparkles twinkling across the turquoise bay
-      for (let s = 0; s < 16; s++) {
+      // Sunlit sea sparkles across the bay & cove
+      for (let s = 0; s < 14; s++) {
         const sp = t * (1.2 + (s % 4) * 0.35) + s * 1.9;
         const tw = Math.pow(Math.max(0, Math.sin(sp)), 6);
         if (tw < 0.08) continue;
-        const sx = m.x + m.w * (0.06 + ((s * 0.137 + t * 0.008) % 0.68));
-        const sy = m.y + m.h * (0.095 + ((s * 0.041) % 0.14));
-        if (sx > m.x + m.w * 0.56 && sy < m.y + m.h * 0.135) continue;
-        const r = 1.6 + tw * 2.2;
-        ctx.fillStyle = `rgba(255, 255, 245, ${(tw * 0.72).toFixed(3)})`;
-        ctx.fillRect(sx - r, sy - 0.65, r * 2, 1.3);
-        ctx.fillRect(sx - 0.65, sy - r * 0.8, 1.3, r * 1.6);
+        const sx = m.x + m.w * (0.06 + ((s * 0.143 + t * 0.007) % 0.72));
+        const sy = m.y + m.h * (0.095 + ((s * 0.033) % 0.12));
+        if (sx < m.x + m.w * 0.42 && sy > m.y + m.h * 0.155) continue;
+        if (sx > m.x + m.w * 0.76 && sy > m.y + m.h * 0.13) continue;
+        const r = 1.5 + tw * 2.0;
+        ctx.fillStyle = `rgba(255, 255, 245, ${(tw * 0.70).toFixed(3)})`;
+        ctx.fillRect(sx - r, sy - 0.6, r * 2, 1.2);
+        ctx.fillRect(sx - 0.6, sy - r * 0.8, 1.2, r * 1.6);
       }
 
-      // B. Distant Top-Right Cliff Waterfall
+      // B. Left Two-Tier Cliff Waterfall Cascade (upper & lower tiers!)
       this.drawSilkyWaterfall(ctx, {
-        topL: { x: m.x + m.w * 0.854, y: m.y + m.h * 0.088 },
-        topR: { x: m.x + m.w * 0.884, y: m.y + m.h * 0.084 },
-        botR: { x: m.x + m.w * 0.858, y: m.y + m.h * 0.146 },
-        botL: { x: m.x + m.w * 0.818, y: m.y + m.h * 0.144 },
-        poolX: m.x + m.w * 0.836,
-        poolY: m.y + m.h * 0.144,
-        poolRx: m.w * 0.032,
-        poolRy: m.h * 0.008,
-        speed: 0.75,
-        intensity: 0.75
+        topL: { x: m.x + m.w * 0.096, y: m.y + m.h * 0.300 },
+        topR: { x: m.x + m.w * 0.162, y: m.y + m.h * 0.306 },
+        botR: { x: m.x + m.w * 0.194, y: m.y + m.h * 0.378 },
+        botL: { x: m.x + m.w * 0.122, y: m.y + m.h * 0.374 },
+        poolX: m.x + m.w * 0.160,
+        poolY: m.y + m.h * 0.378,
+        poolRx: m.w * 0.040,
+        poolRy: m.h * 0.009,
+        speed: 0.90,
+        intensity: 0.85
       });
-
-      // C. Left Mini Waterfall Cascade
       this.drawSilkyWaterfall(ctx, {
-        topL: { x: m.x + m.w * 0.162, y: m.y + m.h * 0.408 },
-        topR: { x: m.x + m.w * 0.224, y: m.y + m.h * 0.414 },
-        botR: { x: m.x + m.w * 0.250, y: m.y + m.h * 0.470 },
-        botL: { x: m.x + m.w * 0.188, y: m.y + m.h * 0.468 },
-        poolX: m.x + m.w * 0.222,
-        poolY: m.y + m.h * 0.470,
-        poolRx: m.w * 0.048,
-        poolRy: m.h * 0.011,
-        speed: 0.92,
+        topL: { x: m.x + m.w * 0.144, y: m.y + m.h * 0.376 },
+        topR: { x: m.x + m.w * 0.214, y: m.y + m.h * 0.382 },
+        botR: { x: m.x + m.w * 0.244, y: m.y + m.h * 0.452 },
+        botL: { x: m.x + m.w * 0.168, y: m.y + m.h * 0.450 },
+        poolX: m.x + m.w * 0.208,
+        poolY: m.y + m.h * 0.454,
+        poolRx: m.w * 0.056,
+        poolRy: m.h * 0.012,
+        speed: 0.96,
         intensity: 1.0
       });
 
-      // D. Upper Creek, Central Turquoise Pond & Lower Garden Creek — lively flowing currents, ripples & glints!
-      this.drawSmoothCreek(ctx, m, UPPER_CREEK_ABOVE, 8, 0.30, 0.30, 4.2);
+      // C. Flowing Creek above & below the Stone Bridge
+      this.drawSmoothCreek(ctx, m, UPPER_CREEK_ABOVE, 9, 0.28, 0.28, 4.2);
       this.drawSmoothCreek(ctx, m, UPPER_CREEK_BELOW, 11, 0.28, 0.28, 5.2);
-      this.drawSmoothCreek(ctx, m, LOWER_CREEK, 10, 0.30, 0.30, 4.8);
 
-      // Gentle expanding surface ripples on the central pond & lower creek
+      // Gentle expanding surface ripples in the waterfall pool & lower-left pond
       const pondRipples = [
-        { nx: 0.482, ny: 0.434, rx: 0.036, ry: 0.009, speed: 0.48, off: 0.0 },
-        { nx: 0.376, ny: 0.464, rx: 0.032, ry: 0.008, speed: 0.52, off: 0.45 },
-        { nx: 0.562, ny: 0.362, rx: 0.022, ry: 0.006, speed: 0.58, off: 0.25 },
-        { nx: 0.264, ny: 0.918, rx: 0.030, ry: 0.008, speed: 0.54, off: 0.7 }
+        { nx: 0.256, ny: 0.466, rx: 0.044, ry: 0.011, speed: 0.50, off: 0.0 },
+        { nx: 0.410, ny: 0.458, rx: 0.032, ry: 0.008, speed: 0.54, off: 0.45 },
+        { nx: 0.202, ny: 0.900, rx: 0.044, ry: 0.012, speed: 0.42, off: 0.20 },
+        { nx: 0.118, ny: 0.952, rx: 0.040, ry: 0.010, speed: 0.46, off: 0.65 }
       ];
       for (const rp of pondRipples) {
         for (let k = 0; k < 2; k++) {
@@ -1253,10 +1731,9 @@
         }
       }
 
-      // Drifting sunlit water glints riding along all 3 garden streams
-      this.drawCreekSparkles(ctx, m, UPPER_CREEK_ABOVE, 5, 0.32);
+      // Drifting sunlit water glints riding along the creek
+      this.drawCreekSparkles(ctx, m, UPPER_CREEK_ABOVE, 6, 0.30);
       this.drawCreekSparkles(ctx, m, UPPER_CREEK_BELOW, 7, 0.28);
-      this.drawCreekSparkles(ctx, m, LOWER_CREEK, 6, 0.30);
 
       ctx.restore();
     }
@@ -1425,172 +1902,107 @@
       }
     }
 
-    /* ============ WORLD-INTEGRATED ARCHITECTURAL SIGNPOSTS ============ */
-    drawWorldSignpost(ctx, { x, y, label, variant, scale, highlight }) {
+    /* ============ HOVER / CLICK FANTASY PARCHMENT SCROLL BANNER ============ */
+    drawParchmentScrollBanner(ctx, { x, y, label, scale = 1, alpha = 1 }) {
       ctx.save();
-      const s = scale || 1;
-      const lift = highlight ? -2.5 : 0;
-      const bob = Math.sin(this.time * 1.8 + x * 0.02) * 0.55;
-      const baseY = y + lift + bob;
+      const s = scale;
+      const lift = (1 - alpha) * 6;
+      ctx.globalAlpha = alpha;
 
-      ctx.font = `700 ${Math.round(11.8 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.font = `700 ${Math.round(13.2 * s)}px "Trebuchet MS", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif`;
       const tw = ctx.measureText(label).width;
-      const padX = Math.round(11 * s);
-      const bw = Math.max(Math.round(70 * s), tw + padX * 2);
-      const bh = Math.round(24 * s);
-      const postH = Math.round(10 * s);
-      // Bulletproof viewport clamping so NO signpost ever gets cut off on lean phones!
-      const margin = 10;
-      const clampedX = Math.max(margin + bw / 2, Math.min(this.width - margin - bw / 2, x));
-      x = clampedX;
-      const bx = x - bw / 2;
-      const by = baseY - bh - postH;
+      const padX = Math.round(15 * s);
+      const bw = Math.max(Math.round(82 * s), tw + padX * 2);
+      const bh = Math.round(28 * s);
+      const curlW = Math.round(9 * s);
+      const curlDip = Math.round(4.5 * s);
 
-      ctx.fillStyle = "rgba(56, 38, 22, 0.26)";
+      // Viewport clamping so curled scroll banner never clips on narrow phones
+      const margin = 12 + curlW;
+      x = Math.max(margin + bw / 2, Math.min(this.width - margin - bw / 2, x));
+      y = Math.max(24 + bh / 2, y + lift);
+
+      ctx.translate(x, y);
+
+      const hw = bw / 2;
+      const hh = bh / 2;
+
+      // Soft drop shadow beneath floating scroll ribbon
+      ctx.save();
+      ctx.fillStyle = "rgba(32, 18, 8, 0.26)";
       ctx.beginPath();
-      ctx.ellipse(x, y + 1, bw * 0.34, 3.2 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, hh + 5 * s, hw + curlW * 0.5, 4.5 * s, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      if (variant === "mosque") {
-        ctx.fillStyle = "#c9b38f";
-        ctx.strokeStyle = "#6e5235";
-        ctx.lineWidth = 1.2 * s;
-        const footW = 4.8 * s;
-        ctx.fillRect(x - bw * 0.25 - footW / 2, by + bh - 2, footW, postH + 2);
-        ctx.strokeRect(x - bw * 0.25 - footW / 2, by + bh - 2, footW, postH + 2);
-        ctx.fillRect(x + bw * 0.25 - footW / 2, by + bh - 2, footW, postH + 2);
-        ctx.strokeRect(x + bw * 0.25 - footW / 2, by + bh - 2, footW, postH + 2);
-
-        const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
-        grad.addColorStop(0, highlight ? "#fffaf0" : "#fcf4e3");
-        grad.addColorStop(1, "#e7d2ae");
-        ctx.fillStyle = grad;
+      // Left & right curled underside scroll folds (matches classic fantasy map ribbon scrolls!)
+      const drawCurlBack = (side) => {
+        ctx.save();
+        ctx.scale(side, 1);
+        const foldGrad = ctx.createLinearGradient(hw - 2 * s, -hh, hw + curlW, hh);
+        foldGrad.addColorStop(0, "#a97738");
+        foldGrad.addColorStop(0.6, "#c5934b");
+        foldGrad.addColorStop(1, "#8d5d24");
+        ctx.fillStyle = foldGrad;
+        ctx.strokeStyle = "#46280e";
+        ctx.lineWidth = 1.45 * s;
         ctx.beginPath();
-        ctx.roundRect(bx, by, bw, bh, 7 * s);
-        ctx.fill();
-        ctx.strokeStyle = highlight ? "#e2a83c" : "#8b643b";
-        ctx.lineWidth = 1.8 * s;
-        ctx.stroke();
-
-        ctx.strokeStyle = "rgba(182, 138, 76, 0.55)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(bx + 2.5, by + 2.5, bw - 5, bh - 5, 5 * s);
-        ctx.stroke();
-
-        ctx.fillStyle = "#2b8d8a";
-        ctx.beginPath();
-        ctx.arc(x, by + 1, 5.2 * s, Math.PI, 0);
-        ctx.fill();
-        ctx.strokeStyle = "#8b643b";
-        ctx.lineWidth = 1.2 * s;
-        ctx.stroke();
-        ctx.fillStyle = "#f7cc54";
-        ctx.beginPath();
-        ctx.arc(x, by - 5.2 * s, 2.2 * s, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#472c18";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label, x, by + bh / 2 + 0.5);
-      } else if (variant === "marble") {
-        ctx.fillStyle = "#dfd2bc";
-        ctx.strokeStyle = "#8a704c";
-        ctx.lineWidth = 1.2 * s;
-        const pW = 4.6 * s;
-        ctx.fillRect(x - bw * 0.24 - pW / 2, by + bh - 2, pW, postH + 2);
-        ctx.strokeRect(x - bw * 0.24 - pW / 2, by + bh - 2, pW, postH + 2);
-        ctx.fillRect(x + bw * 0.24 - pW / 2, by + bh - 2, pW, postH + 2);
-        ctx.strokeRect(x + bw * 0.24 - pW / 2, by + bh - 2, pW, postH + 2);
-
-        const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
-        grad.addColorStop(0, highlight ? "#ffffff" : "#fdf8ee");
-        grad.addColorStop(1, "#ece0c9");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, bw, bh, 6 * s);
-        ctx.fill();
-        ctx.strokeStyle = highlight ? "#d9a23b" : "#9c7b4d";
-        ctx.lineWidth = 1.8 * s;
-        ctx.stroke();
-
-        ctx.strokeStyle = "rgba(196, 152, 82, 0.55)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(bx + 2.5, by + 2.5, bw - 5, bh - 5, 4 * s);
-        ctx.stroke();
-
-        ctx.fillStyle = "#dfb04c";
-        ctx.strokeStyle = "#7a5828";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x, by - 5.5 * s);
-        ctx.lineTo(x + 4.5 * s, by - 1 * s);
-        ctx.lineTo(x, by + 3.2 * s);
-        ctx.lineTo(x - 4.5 * s, by - 1 * s);
+        // Top-outer rolled curl ear
+        ctx.moveTo(hw - 3 * s, -hh + 1.5 * s);
+        ctx.quadraticCurveTo(hw + curlW * 0.85, -hh - curlDip * 0.65, hw + curlW * 0.65, -hh + curlDip * 1.1);
+        ctx.quadraticCurveTo(hw + curlW * 0.95, -hh + curlDip * 2.1, hw + curlW * 0.25, hh + curlDip * 0.55);
+        ctx.quadraticCurveTo(hw - 1.5 * s, hh + curlDip * 0.85, hw - 4 * s, hh - 2 * s);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = "#48301c";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label, x, by + bh / 2 + 0.8);
-      } else {
-        const postW = 6 * s;
-        const postGrad = ctx.createLinearGradient(x - postW / 2, 0, x + postW / 2, 0);
-        postGrad.addColorStop(0, "#7c4b24");
-        postGrad.addColorStop(0.5, "#b37640");
-        postGrad.addColorStop(1, "#6a3c1a");
-        ctx.fillStyle = postGrad;
-        ctx.fillRect(x - postW / 2, by + bh - 2, postW, postH + 3);
-        ctx.strokeStyle = "#4d2a11";
-        ctx.lineWidth = 1.2 * s;
-        ctx.strokeRect(x - postW / 2, by + bh - 2, postW, postH + 3);
-
-        const woodGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
-        woodGrad.addColorStop(0, highlight ? "#d99f62" : "#c6894c");
-        woodGrad.addColorStop(1, "#9a5f2c");
-        ctx.fillStyle = woodGrad;
+        // Dark inner scroll roll shadow crease
+        ctx.fillStyle = "rgba(72, 40, 14, 0.42)";
         ctx.beginPath();
-        ctx.roundRect(bx - 2, by - 2, bw + 4, bh + 4, 6 * s);
+        ctx.ellipse(hw + curlW * 0.22, -hh + curlDip * 0.55, 2.2 * s, 3.0 * s, 0.2, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = highlight ? "#ffe896" : "#593216";
-        ctx.lineWidth = 1.7 * s;
-        ctx.stroke();
+        ctx.restore();
+      };
+      drawCurlBack(-1);
+      drawCurlBack(1);
 
-        const parchGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
-        parchGrad.addColorStop(0, "#fdf5e2");
-        parchGrad.addColorStop(1, "#f0dfb9");
-        ctx.fillStyle = parchGrad;
-        ctx.beginPath();
-        ctx.roundRect(bx + 1.5, by + 1.5, bw - 3, bh - 3, 4 * s);
-        ctx.fill();
+      // Main gently arched golden parchment ribbon body
+      const arch = 2.8 * s;
+      const bodyGrad = ctx.createLinearGradient(0, -hh - arch, 0, hh + arch);
+      bodyGrad.addColorStop(0, "#fdf0c4");
+      bodyGrad.addColorStop(0.45, "#f4d996");
+      bodyGrad.addColorStop(1, "#dfba6b");
 
-        ctx.fillStyle = "#69a841";
-        ctx.strokeStyle = "#3e6b23";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(bx + 4 * s, by - 2 * s, 4.5 * s, 2.5 * s, -0.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(bx + 9.5 * s, by - 3 * s, 3.6 * s, 2.1 * s, 0.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = "#46280e";
+      ctx.lineWidth = 1.65 * s;
+      ctx.beginPath();
+      ctx.moveTo(-hw, -hh + arch * 0.35);
+      ctx.quadraticCurveTo(0, -hh - arch, hw, -hh + arch * 0.35);
+      ctx.quadraticCurveTo(hw + 2.6 * s, 0, hw - 1.2 * s, hh + arch * 0.15);
+      ctx.quadraticCurveTo(0, hh - arch * 0.9, -hw + 1.2 * s, hh + arch * 0.15);
+      ctx.quadraticCurveTo(-hw - 2.6 * s, 0, -hw, -hh + arch * 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-        ctx.fillStyle = "#6da842";
-        ctx.beginPath();
-        ctx.arc(x - 4 * s, y, 2.5 * s, Math.PI, 0);
-        ctx.arc(x + 4 * s, y, 2.2 * s, Math.PI, 0);
-        ctx.fill();
+      // Delicate warm-ochre inner ornamental ribbon rule
+      ctx.strokeStyle = "rgba(138, 86, 30, 0.42)";
+      ctx.lineWidth = 0.9 * s;
+      ctx.beginPath();
+      ctx.moveTo(-hw + 4 * s, -hh + 3.2 * s);
+      ctx.quadraticCurveTo(0, -hh - arch + 3.2 * s, hw - 4 * s, -hh + 3.2 * s);
+      ctx.moveTo(-hw + 4 * s, hh - 3.0 * s);
+      ctx.quadraticCurveTo(0, hh - arch * 0.9 - 3.0 * s, hw - 4 * s, hh - 3.0 * s);
+      ctx.stroke();
 
-        ctx.fillStyle = "#3f2310";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label, x, by + bh / 2 + 0.5);
-      }
+      // Crisp, clear readable lettering
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(255, 250, 232, 0.72)";
+      ctx.fillText(label, 0, 0.8 * s);
+      ctx.fillStyle = "#361b08";
+      ctx.fillText(label, 0, -0.3 * s);
 
       ctx.restore();
     }

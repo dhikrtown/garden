@@ -131,7 +131,7 @@
             </button>
             <button class="sv-slot" id="plant-back-farm-btn" type="button">
               <span class="material-symbols-rounded mi mi-slot" aria-hidden="true">cottage</span>
-              <span>Back to Farm</span>
+              <span>Back to Home</span>
             </button>
           </div>
         </div>
@@ -287,7 +287,7 @@
 
           <div class="btn-group harvest-btn-row">
             <button class="sv-btn sv-btn-amber" id="harvest-new-btn" type="button">Change Dhikr</button>
-            <button class="sv-btn sv-btn-muted" id="harvest-farm-btn" type="button">Back to Farm</button>
+            <button class="sv-btn sv-btn-muted" id="harvest-farm-btn" type="button">Back to Home</button>
           </div>
         </div>
       </div>
@@ -312,19 +312,53 @@
 
           <div class="salah-controls">
             <div class="form-row">
-              <label class="field-label" for="salah-preset">Quick City Preset</label>
+              <label class="field-label" for="salah-preset">Philippine &amp; Global City Presets</label>
               <select id="salah-preset" class="sv-input"></select>
             </div>
 
             <form id="salah-form" class="salah-manual-form">
-              <input type="text" id="salah-city" class="sv-input" placeholder="City (e.g., London)" required />
-              <input type="text" id="salah-country" class="sv-input" placeholder="Country (e.g., UK)" required />
+              <input type="text" id="salah-city" class="sv-input" placeholder="City (e.g., Quezon City)" required />
+              <input type="text" id="salah-country" class="sv-input" placeholder="Country (e.g., Philippines)" required />
               <button class="sv-btn sv-btn-green" type="submit">Update</button>
             </form>
 
-            <button class="sv-btn sv-btn-muted full-width" id="salah-auto-btn" type="button">
-              Use Device Location
+            <button class="sv-btn sv-btn-muted full-width btn-with-icon" id="salah-auto-btn" type="button">
+              <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">my_location</span>
+              <span>Use Device Location</span>
             </button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="salah-alarm-box">
+            <div class="salah-alarm-head">
+              <div>
+                <strong class="title-with-icon"><span class="material-symbols-rounded mi mi-mosque" aria-hidden="true">notifications_active</span><span>Prayer Alarms</span></strong>
+                <p class="setting-hint" id="salah-alarm-status">Turn on for in-phone chime, vibration &amp; alert at prayer times.</p>
+              </div>
+              <input type="checkbox" id="salah-alarm-toggle" class="toggle-check" aria-label="Enable Prayer Alarms" />
+            </div>
+
+            <div class="salah-alarm-chips" role="group" aria-label="Choose prayers for alarm">
+              <button class="sv-chip active" type="button" data-alarm-prayer="Fajr" aria-pressed="true">Fajr</button>
+              <button class="sv-chip active" type="button" data-alarm-prayer="Dhuhr" aria-pressed="true">Dhuhr</button>
+              <button class="sv-chip active" type="button" data-alarm-prayer="Asr" aria-pressed="true">Asr</button>
+              <button class="sv-chip active" type="button" data-alarm-prayer="Maghrib" aria-pressed="true">Maghrib</button>
+              <button class="sv-chip active" type="button" data-alarm-prayer="Isha" aria-pressed="true">Isha</button>
+            </div>
+
+            <div class="salah-alarm-actions">
+              <select id="salah-alarm-offset" class="sv-input compact-select" aria-label="Reminder timing">
+                <option value="0">At prayer time</option>
+                <option value="5">5 min before</option>
+                <option value="10">10 min before</option>
+                <option value="15">15 min before</option>
+              </select>
+              <button class="sv-btn sv-btn-amber btn-with-icon" id="salah-alarm-test-btn" type="button">
+                <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">volume_up</span>
+                <span>Test Alarm</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -347,13 +381,16 @@
             <button class="sv-btn sv-btn-green btn-with-icon" id="quran-listen-btn" type="button"><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">play_arrow</span><span>Listen</span></button>
             <button class="sv-btn sv-btn-muted hide-when-disabled" id="quran-next-btn" type="button" disabled>Next</button>
             <button class="sv-btn sv-btn-muted" id="quran-stop-btn" type="button">Stop</button>
-            <button class="sv-btn sv-btn-amber" id="quran-save-bm-btn" type="button">Bookmark</button>
+            <button class="sv-btn sv-btn-amber btn-with-icon" id="quran-save-bm-btn" type="button"><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">bookmark_add</span><span>Bookmark</span></button>
             <button class="sv-btn sv-btn-muted hide-when-disabled" id="quran-continue-btn" type="button" disabled>Resume</button>
           </div>
           <button class="sv-btn sv-btn-muted quran-opts-toggle btn-with-icon" id="quran-toggle-options-btn" type="button" aria-expanded="false">
             <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">tune</span><span>Options</span><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">expand_more</span>
           </button>
         </div>
+
+        <!-- Multiple Saved Bookmarks Strip (auto-hidden when empty to maximize reading space!) -->
+        <div class="quran-bookmarks-bar hidden" id="quran-bookmarks-bar" aria-label="Saved Quran bookmarks"></div>
 
         <!-- Collapsible Surah, Reciter & Playback Options (hidden by default on mobile to maximize reading space!) -->
         <div class="quran-options-panel is-collapsed" id="quran-options-panel">
@@ -369,7 +406,7 @@
               <option value="auto">Auto Play</option>
               <option value="perayah">Pause Per Ayah</option>
             </select>
-            <button class="sv-btn sv-btn-danger" id="quran-clear-bm-btn" type="button" disabled>Clear Bookmark</button>
+            <button class="sv-btn sv-btn-danger" id="quran-clear-bm-btn" type="button" disabled>Clear All Bookmarks</button>
           </div>
         </div>
 
@@ -410,14 +447,24 @@
 
           <div class="setting-row">
             <div>
+              <strong>Haptic Touch</strong>
+              <p class="setting-hint">Gentle tactile vibration when tapping &amp; planting</p>
+            </div>
+            <input type="checkbox" id="setting-haptics" class="toggle-check" />
+          </div>
+
+          <div class="setting-row">
+            <div>
               <strong>Time of Day</strong>
               <p class="setting-hint">Auto syncs with your local clock</p>
             </div>
             <select id="setting-sky" class="sv-input compact-select">
-              <option value="day">Sunny Spring</option>
               <option value="auto">Auto (Clock)</option>
-              <option value="sunset">Golden Dusk</option>
-              <option value="night">Starry Night</option>
+              <option value="dawn">Dawn (Fajr)</option>
+              <option value="day">Noon (Dhuhr)</option>
+              <option value="afternoon">Afternoon (Asr)</option>
+              <option value="sunset">Sunset (Maghrib)</option>
+              <option value="night">Starry Night (Isha)</option>
             </select>
           </div>
 

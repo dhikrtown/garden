@@ -1,11 +1,15 @@
-/* Dhikr Farm — Salah Times module (AlAdhan API + browser-saved location) */
+/* Dhikr Farm — Salah Times & Alarm Scheduler (AlAdhan API + Philippine cities + calendar alarms) */
 (function (global) {
   const PRAYERS = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
-  const FALLBACK_COORDS = { latitude: 3.139, longitude: 101.6869, label: "Kuala Lumpur (default)" };
+  const ALARM_PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  const FALLBACK_COORDS = { latitude: 14.5995, longitude: 120.9842, label: "Manila, Philippines" };
 
   let appState = null;
   let lastTimings = null;
+  let lastLocationLabel = "Manila, Philippines";
   let countdownTimer = null;
+  let alarmCheckTimer = null;
+  const firedAlarmKeys = new Set();
 
   function cleanTimeStr(raw) {
     if (!raw) return "--:--";
@@ -64,6 +68,38 @@
     return `in ${h}h ${m}m`;
   }
 
+  function findNearestKnownCity(lat, lng) {
+    const cities = global.DhikrFarmData?.POPULAR_CITIES || [];
+    let best = null;
+    let bestDist = Infinity;
+    for (const c of cities) {
+      if (typeof c.lat !== "number" || typeof c.lng !== "number") continue;
+      const d = Math.hypot(c.lat - lat, c.lng - lng);
+      if (d < bestDist) {
+        bestDist = d;
+        best = c;
+      }
+    }
+    // ~0.45 deg is ~50km radius
+    return best && bestDist <= 0.45 ? `${best.city}, ${best.country}` : null;
+  }
+
+  async function resolveCityLabel(lat, lng) {
+    try {
+      const res = await fetch(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`
+      );
+      if (res.ok) {
+        const geo = await res.json();
+        const city = geo.city || geo.locality || geo.principalSubdivision || "";
+        const country = geo.countryName || "";
+        if (city && country) return `${city}, ${country}`;
+        if (city) return city;
+      }
+    } catch (_) {}
+    return findNearestKnownCity(lat, lng) || "Your location";
+  }
+
   function getBrowserCoords() {
     return new Promise((resolve) => {
       if (!navigator.geolocation) {
@@ -71,12 +107,12 @@
         return;
       }
       navigator.geolocation.getCurrentPosition(
-        (pos) =>
-          resolve({
-            latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude,
-            label: "Your location"
-          }),
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const label = await resolveCityLabel(lat, lng);
+          resolve({ latitude: lat, longitude: lng, label });
+        },
         () => resolve(FALLBACK_COORDS),
         { enableHighAccuracy: false, timeout: 6000, maximumAge: 1000 * 60 * 60 * 4 }
       );
@@ -133,6 +169,7 @@
       if (!timings) throw new Error("Missing timings");
 
       lastTimings = timings;
+      lastLocationLabel = labelText;
       const dateStr = json?.data?.date?.readable || "Today";
       const hijri = json?.data?.date?.hijri;
       const hijriStr = hijri ? `${hijri.day} ${hijri.month?.en || ""} ${hijri.year} AH` : "";
@@ -149,6 +186,7 @@
 
       clearInterval(countdownTimer);
       countdownTimer = setInterval(updateNextBanner, 30000);
+      startAlarmScheduler();
     } catch (err) {
       console.warn("Salah fetch failed:", err);
       const cached = state?.salah?.cached;
@@ -189,16 +227,112 @@
     }
   }
 
+  function getAlarmConfig() {
+    if (!appState) {
+      return { enabled: false, offsetMins: 0, Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true };
+    }
+    if (!appState.salah.alarms) {
+      appState.salah.alarms = { enabled: false, offsetMins: 0, Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true };
+    }
+    return appState.salah.alarms;
+  }
+
+  function firePrayerAlarm(prayerName, timeLabel, isTest = false) {
+    const soundOn = appState?.settings?.soundEnabled !== false;
+    const hapticsOn = appState?.settings?.hapticsEnabled !== false;
+    global.DhikrFarmSound?.playSalahAlarm(soundOn);
+    global.DhikrFarmSound?.haptic("alarm", hapticsOn);
+
+    const title = isTest ? "Salah Alarm Test" : `Time for ${prayerName} Prayer`;
+    const body = isTest
+      ? `Alarms are active for ${lastLocationLabel}. May Allah bless your prayers.`
+      : `${prayerName} (${timeLabel}) — ${lastLocationLabel}. Come to prayer and remembrance.`;
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification(title, { body, icon: "assets/icons/icon-192.png" });
+      } catch (_) {}
+    }
+
+    const toast = document.getElementById("toast");
+    if (toast) {
+      toast.textContent = isTest ? "Salah alarm chime & vibration tested!" : `${title} (${timeLabel})`;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 4500);
+    }
+  }
+
+  function checkSalahAlarms() {
+    const cfg = getAlarmConfig();
+    if (!cfg.enabled || !lastTimings) return;
+
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const offset = Math.max(0, Number(cfg.offsetMins) || 0);
+
+    for (const prayer of ALARM_PRAYERS) {
+      if (!cfg[prayer]) continue;
+      const pMin = parseMinutes(lastTimings[prayer]);
+      if (pMin === null) continue;
+      const triggerMin = (pMin - offset + 1440) % 1440;
+      const key = `${todayKey}-${prayer}-${triggerMin}`;
+      if (nowMin === triggerMin && !firedAlarmKeys.has(key)) {
+        firedAlarmKeys.add(key);
+        firePrayerAlarm(prayer, toTwelveHour(lastTimings[prayer]), false);
+      }
+    }
+  }
+
+  function startAlarmScheduler() {
+    clearInterval(alarmCheckTimer);
+    alarmCheckTimer = setInterval(checkSalahAlarms, 15000);
+    checkSalahAlarms();
+  }
+
+  function syncAlarmUI() {
+    const cfg = getAlarmConfig();
+    const toggle = document.getElementById("salah-alarm-toggle");
+    const offsetSel = document.getElementById("salah-alarm-offset");
+    const statusEl = document.getElementById("salah-alarm-status");
+    if (toggle) toggle.checked = Boolean(cfg.enabled);
+    if (offsetSel) offsetSel.value = String(cfg.offsetMins || 0);
+
+    document.querySelectorAll("[data-alarm-prayer]").forEach((btn) => {
+      const p = btn.getAttribute("data-alarm-prayer");
+      btn.classList.toggle("active", Boolean(cfg[p]));
+      btn.setAttribute("aria-pressed", String(Boolean(cfg[p])));
+    });
+
+    if (statusEl) {
+      const activeList = ALARM_PRAYERS.filter((p) => cfg[p]);
+      if (!cfg.enabled) {
+        statusEl.textContent = "Turn on for in-phone chime, vibration & alert at prayer times.";
+      } else if (!activeList.length) {
+        statusEl.textContent = "Select at least one prayer below.";
+      } else {
+        const permNote =
+          "Notification" in window && Notification.permission === "denied"
+            ? " (Notifications blocked — in-app chime & vibration active)"
+            : "";
+        statusEl.textContent = `Active for ${activeList.join(", ")}${cfg.offsetMins ? ` (${cfg.offsetMins}m early)` : ""}${permNote}`;
+      }
+    }
+  }
+
   function setState(state) {
     appState = state;
     const cityInput = document.getElementById("salah-city");
     const countryInput = document.getElementById("salah-country");
-    if (cityInput) cityInput.value = state.salah?.city || "";
-    if (countryInput) countryInput.value = state.salah?.country || "";
+    if (cityInput) cityInput.value = state.salah?.city || "Manila";
+    if (countryInput) countryInput.value = state.salah?.country || "Philippines";
     if (state.salah?.cached?.timings && !lastTimings) {
       lastTimings = state.salah.cached.timings;
+      lastLocationLabel = state.salah.cached.label || `${state.salah.city || "Manila"}, ${state.salah.country || "Philippines"}`;
       renderSalahCards(lastTimings);
+      startAlarmScheduler();
     }
+    syncAlarmUI();
   }
 
   function initSalahUI(state) {
@@ -210,11 +344,21 @@
     const autoBtn = document.getElementById("salah-auto-btn");
 
     if (presetSelect) {
+      const phCities = global.DhikrFarmData.POPULAR_CITIES
+        .map((c, i) => ({ ...c, idx: i }))
+        .filter((c) => c.country === "Philippines");
+      const intlCities = global.DhikrFarmData.POPULAR_CITIES
+        .map((c, i) => ({ ...c, idx: i }))
+        .filter((c) => c.country !== "Philippines");
+
       presetSelect.innerHTML =
-        `<option value="">Quick city presets...</option>` +
-        global.DhikrFarmData.POPULAR_CITIES.map(
-          (c, i) => `<option value="${i}">${c.city}, ${c.country}</option>`
-        ).join("");
+        `<option value="">Select a Philippine or global city...</option>` +
+        `<optgroup label="Philippines">` +
+        phCities.map((c) => `<option value="${c.idx}">${c.city}, Philippines</option>`).join("") +
+        `</optgroup>` +
+        `<optgroup label="International">` +
+        intlCities.map((c) => `<option value="${c.idx}">${c.city}, ${c.country}</option>`).join("") +
+        `</optgroup>`;
 
       presetSelect.addEventListener("change", () => {
         const idx = Number(presetSelect.value);
@@ -226,6 +370,7 @@
         appState.salah.city = picked.city;
         appState.salah.country = picked.country;
         global.DhikrFarmStore.saveState(appState);
+        global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
         loadSalah(appState, "manual");
       });
     }
@@ -242,6 +387,7 @@
         appState.salah.city = city;
         appState.salah.country = country;
         global.DhikrFarmStore.saveState(appState);
+        global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
         loadSalah(appState, "manual");
       });
     }
@@ -251,9 +397,49 @@
         if (!appState) return;
         appState.salah.mode = "auto";
         global.DhikrFarmStore.saveState(appState);
+        global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
         loadSalah(appState, "auto");
       });
     }
+
+    // Alarm Controls
+    const alarmToggle = document.getElementById("salah-alarm-toggle");
+    alarmToggle?.addEventListener("change", async () => {
+      const cfg = getAlarmConfig();
+      cfg.enabled = alarmToggle.checked;
+      if (cfg.enabled && "Notification" in window && Notification.permission === "default") {
+        try {
+          await Notification.requestPermission();
+        } catch (_) {}
+      }
+      global.DhikrFarmStore.saveState(appState);
+      global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
+      syncAlarmUI();
+      if (cfg.enabled) startAlarmScheduler();
+    });
+
+    const offsetSel = document.getElementById("salah-alarm-offset");
+    offsetSel?.addEventListener("change", () => {
+      const cfg = getAlarmConfig();
+      cfg.offsetMins = Number(offsetSel.value) || 0;
+      global.DhikrFarmStore.saveState(appState);
+      syncAlarmUI();
+    });
+
+    document.querySelectorAll("[data-alarm-prayer]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = btn.getAttribute("data-alarm-prayer");
+        const cfg = getAlarmConfig();
+        cfg[p] = !cfg[p];
+        global.DhikrFarmStore.saveState(appState);
+        global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
+        syncAlarmUI();
+      });
+    });
+
+    document.getElementById("salah-alarm-test-btn")?.addEventListener("click", () => {
+      firePrayerAlarm("Prayer", "", true);
+    });
   }
 
   global.DhikrFarmSalah = {

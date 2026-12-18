@@ -1,5 +1,5 @@
 /* Dhikr Farm — Offline-First PWA Service Worker */
-const SHELL_CACHE = "dhikr-farm-shell-v4";
+const SHELL_CACHE = "dhikr-farm-shell-v17";
 const RUNTIME_CACHE = "dhikr-farm-runtime-v1";
 
 const PRECACHE_URLS = [
@@ -19,16 +19,21 @@ const PRECACHE_URLS = [
   "./js/app.js",
   "./assets/Gate.png",
   "./assets/grass.png",
+  "./assets/image_12.png",
+  "./assets/Crescent moon.svg",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
-  "./assets/processed/terrain-base.jpg",
+  "./assets/processed/terrain_dawn.jpg",
+  "./assets/processed/terrain_noon.jpg",
+  "./assets/processed/terrain_afternoon.jpg",
+  "./assets/processed/terrain_sunset.jpg",
+  "./assets/processed/terrain_night.jpg",
   "./assets/processed/atlas_bench.png",
   "./assets/processed/atlas_cottage.png",
   "./assets/processed/atlas_grand_oak.png",
   "./assets/processed/atlas_lamp.png",
   "./assets/processed/atlas_mosque.png",
   "./assets/processed/atlas_pavilion.png",
-  "./assets/processed/atlas_stone_ring.png",
   "./assets/processed/obj_pergola.png",
   "./assets/processed/tree_cypress.png",
   "./assets/processed/tree_golden.png",
@@ -38,7 +43,8 @@ const PRECACHE_URLS = [
   "./assets/processed/tree_pomegranate.png",
   "./assets/processed/tree_sunflower.png",
   "./assets/processed/sister_portrait.png",
-  "./assets/processed/sister_sit.png",
+  "./assets/processed/sister_sit_1.png",
+  "./assets/processed/sister_sit_dua.png",
   "./assets/processed/sister_down_0.png",
   "./assets/processed/sister_down_1.png",
   "./assets/processed/sister_down_2.png",
@@ -56,7 +62,8 @@ const PRECACHE_URLS = [
   "./assets/processed/sister_up_2.png",
   "./assets/processed/sister_up_3.png",
   "./assets/processed/brother_portrait.png",
-  "./assets/processed/brother_sit.png",
+  "./assets/processed/brother_sit_1.png",
+  "./assets/processed/brother_sit_dua.png",
   "./assets/processed/brother_down_0.png",
   "./assets/processed/brother_down_1.png",
   "./assets/processed/brother_down_2.png",

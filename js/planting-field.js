@@ -85,19 +85,15 @@
     if (!slot) return null;
     const styleKey = isGolden ? "tree_golden" : `tree_${session.dhikr?.plantStyle || "olive"}`;
     const treeUrl = getSpriteUrl(styleKey);
-    const ringUrl = getSpriteUrl("atlas_stone_ring");
     const swayDelay = ((idx * 0.47) % 3.6).toFixed(2);
 
     slot.classList.add("is-planted");
     if (isGolden) slot.classList.add("is-golden");
     slot.innerHTML = `
-      <div class="tree-ring-soil ${animate ? "do-pad-pop" : ""}" aria-hidden="true"></div>
-      <img class="tree-ring-img tree-ring-back ${animate ? "do-pad-pop" : ""}" src="${ringUrl}" alt="" aria-hidden="true" />
-      <div class="tree-shadow"></div>
+      <img class="tree-shadow-img" src="assets/image_12.png" alt="" aria-hidden="true" />
       <div class="tree-pop ${animate ? "do-pop" : ""}">
         <img class="pixel-tree-img" style="animation-delay: -${swayDelay}s" src="${treeUrl}" alt="Planted tree ${idx + 1}" />
       </div>
-      <img class="tree-ring-img tree-ring-front ${animate ? "do-pad-pop" : ""}" src="${ringUrl}" alt="" aria-hidden="true" />
       ${isGolden ? `<span class="golden-star-badge material-symbols-rounded" aria-hidden="true">star</span>` : ""}
     `;
     return slot;
@@ -121,7 +117,9 @@
   function updateSessionHUD() {
     const d = session.dhikr;
     if (!d) return;
-    document.getElementById("plant-hud-name").textContent = d.name;
+    const nameEl = document.getElementById("plant-hud-name");
+    nameEl.textContent = d.name;
+    nameEl.classList.toggle("is-long", d.name.length > 48);
 
     const mn = document.getElementById("plant-hud-meaning");
     mn.textContent = d.meaning || d.desc || "";
@@ -208,10 +206,13 @@
     updateSessionHUD();
 
     const soundOn = state.settings.soundEnabled !== false;
+    const hapticsOn = state.settings.hapticsEnabled !== false;
     if (result.goldenUnlocked) {
       global.DhikrFarmSound.playMilestone(soundOn);
+      global.DhikrFarmSound.haptic("milestone", hapticsOn);
     } else {
       global.DhikrFarmSound.playWaterTap(soundOn);
+      global.DhikrFarmSound.haptic("tap", hapticsOn);
     }
 
     const grid = document.getElementById("planting-grid");
@@ -228,6 +229,7 @@
     if (session.count >= session.target) {
       session.active = false;
       global.DhikrFarmSound.playMilestone(soundOn);
+      global.DhikrFarmSound.haptic("milestone", hapticsOn);
       if (callbacks?.onComplete) {
         const snapshot = { ...session, dhikrTotal: result.dhikrTotal };
         // Brief beat so the final tree finishes its spring pop before the Goal Reached modal opens!

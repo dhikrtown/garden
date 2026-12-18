@@ -2,12 +2,17 @@
 (function (global) {
   const P = "assets/processed/";
   const ASSET_PATHS = {
-    terrainBase: `${P}terrain-base.jpg`,
+    terrain_dawn: `${P}terrain_dawn.jpg`,
+    terrain_day: `${P}terrain_noon.jpg`,
+    terrain_afternoon: `${P}terrain_afternoon.jpg`,
+    terrain_sunset: `${P}terrain_sunset.jpg`,
+    terrain_night: `${P}terrain_night.jpg`,
+    terrainBase: `${P}terrain_noon.jpg`,
+    crescent_moon: "assets/Crescent moon.svg",
     // Active transparent estate landmarks & props
     atlas_mosque: `${P}atlas_mosque.png`,
     atlas_cottage: `${P}atlas_cottage.png`,
     atlas_pavilion: `${P}atlas_pavilion.png`,
-    atlas_stone_ring: `${P}atlas_stone_ring.png`,
     atlas_bench: `${P}atlas_bench.png`,
     atlas_lamp: `${P}atlas_lamp.png`,
     atlas_grand_oak: `${P}atlas_grand_oak.png`,
@@ -41,7 +46,9 @@
     farmer_female_right_1: `${P}sister_right_1.png`,
     farmer_female_right_2: `${P}sister_right_2.png`,
     farmer_female_right_3: `${P}sister_right_3.png`,
-    farmer_female_sit: `${P}sister_sit.png`,
+    farmer_female_sit: `${P}sister_sit_1.png`,
+    farmer_female_sit_1: `${P}sister_sit_1.png`,
+    farmer_female_sit_dua: `${P}sister_sit_dua.png`,
 
     farmer_male_down_0: `${P}brother_down_0.png`,
     farmer_male_down_1: `${P}brother_down_1.png`,
@@ -59,7 +66,9 @@
     farmer_male_right_1: `${P}brother_right_1.png`,
     farmer_male_right_2: `${P}brother_right_2.png`,
     farmer_male_right_3: `${P}brother_right_3.png`,
-    farmer_male_sit: `${P}brother_sit.png`,
+    farmer_male_sit: `${P}brother_sit_1.png`,
+    farmer_male_sit_1: `${P}brother_sit_1.png`,
+    farmer_male_sit_dua: `${P}brother_sit_dua.png`,
 
     // Portrait preview aliases for Welcome picker & Dialogue card
     farmer_female_down: `${P}sister_portrait.png`,

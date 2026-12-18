@@ -113,33 +113,57 @@
     }
   }
 
+  function getBookmarks() {
+    if (!appState) return [];
+    if (!Array.isArray(appState.quran.bookmarks)) appState.quran.bookmarks = [];
+    return appState.quran.bookmarks;
+  }
+
+  function isAyahBookmarked(chapter, ayahNum) {
+    return getBookmarks().some((b) => Number(b.chapter) === Number(chapter) && Number(b.ayah) === Number(ayahNum));
+  }
+
   function renderAyahs(ayahs, bannerMsg = "") {
     const body = document.getElementById("quran-body");
     if (!body) return;
+    const ch = loadedChapter || getSelectedChapter();
 
     const note = bannerMsg ? `<div class="quran-offline-note">${escapeHtml(bannerMsg)}</div>` : "";
     body.innerHTML =
       note +
       ayahs
-        .map(
-          (a, idx) => `
+        .map((a, idx) => {
+          const saved = isAyahBookmarked(ch, a.number);
+          return `
           <article class="ayah-card" id="quran-ayah-${idx}" data-idx="${idx}">
             <div class="ayah-head">
-              <span class="ayah-num">${loadedChapter || 1}:${a.number}</span>
-              <button class="btn-mini" type="button" data-play-idx="${idx}">Play</button>
+              <span class="ayah-num">${ch}:${a.number}</span>
+              <div class="ayah-head-actions">
+                <button class="btn-mini btn-bm-ayah ${saved ? "is-saved" : ""}" type="button" data-bm-idx="${idx}" title="${saved ? "Remove bookmark" : "Bookmark this ayah"}" aria-label="${saved ? "Remove bookmark" : "Bookmark this ayah"}">
+                  <span class="material-symbols-rounded mi mi-ayah-bm" aria-hidden="true">${saved ? "bookmark" : "bookmark_add"}</span>
+                </button>
+                <button class="btn-mini" type="button" data-play-idx="${idx}">Play</button>
+              </div>
             </div>
             <div class="ayah-arabic" dir="rtl">${escapeHtml(a.arabic)}</div>
             ${a.transliteration ? `<div class="ayah-translit">${escapeHtml(a.transliteration)}</div>` : ""}
             <div class="ayah-translation">${escapeHtml(a.translation)}</div>
           </article>
-        `
-        )
+        `;
+        })
         .join("");
 
     body.querySelectorAll("[data-play-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.getAttribute("data-play-idx"));
         startListening(idx);
+      });
+    });
+
+    body.querySelectorAll("[data-bm-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-bm-idx"));
+        toggleAyahBookmark(idx);
       });
     });
   }
@@ -201,7 +225,6 @@
     }
     const ayah = currentAyahs[playIndex];
     highlightAyah(playIndex);
-    saveBookmark(false);
 
     await playArabicAudio(ayah);
     if (!isPlaying || token !== playToken) return;
@@ -258,31 +281,89 @@
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  function saveBookmark(showFeedback = true) {
+  function syncAyahBookmarkButtons() {
+    const ch = loadedChapter || getSelectedChapter();
+    document.querySelectorAll("[data-bm-idx]").forEach((btn) => {
+      const idx = Number(btn.getAttribute("data-bm-idx"));
+      const ayahNum = currentAyahs[idx]?.number || idx + 1;
+      const saved = isAyahBookmarked(ch, ayahNum);
+      btn.classList.toggle("is-saved", saved);
+      btn.title = saved ? "Remove bookmark" : "Bookmark this ayah";
+      const ic = btn.querySelector(".mi-ayah-bm");
+      if (ic) ic.textContent = saved ? "bookmark" : "bookmark_add";
+    });
+  }
+
+  function addBookmarkAt(chapter, ayahNumber, showFeedback = true) {
     if (!appState) return;
-    const ayahNumber = currentAyahs[Math.max(0, Math.min(playIndex, currentAyahs.length - 1))]?.number || 1;
-    appState.quran.bookmark = {
-      chapter: getSelectedChapter(),
-      ayah: ayahNumber,
+    const list = getBookmarks();
+    const existingIdx = list.findIndex((b) => Number(b.chapter) === Number(chapter) && Number(b.ayah) === Number(ayahNumber));
+    const entry = {
+      id: `bm-${chapter}-${ayahNumber}-${Date.now()}`,
+      chapter: Number(chapter),
+      ayah: Number(ayahNumber),
       reciter: getSelectedReciter(),
       mode: getVoiceMode(),
       flow: getPlaybackFlow(),
       savedAt: Date.now()
     };
+    if (existingIdx >= 0) {
+      list.splice(existingIdx, 1);
+      list.unshift(entry);
+    } else {
+      list.unshift(entry);
+      if (list.length > 30) list.pop();
+    }
     global.DhikrFarmStore.saveState(appState);
-    renderBookmarkStatus(showFeedback ? "Bookmark saved!" : null);
+    global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
+    syncAyahBookmarkButtons();
+    renderBookmarkStatus(showFeedback ? `Saved ${getChapterName(chapter)} ${chapter}:${ayahNumber}` : null);
+  }
+
+  function toggleAyahBookmark(idx) {
+    if (!appState) return;
+    const ch = loadedChapter || getSelectedChapter();
+    const ayahNum = currentAyahs[idx]?.number || idx + 1;
+    const list = getBookmarks();
+    const existingIdx = list.findIndex((b) => Number(b.chapter) === Number(ch) && Number(b.ayah) === Number(ayahNum));
+    if (existingIdx >= 0) {
+      list.splice(existingIdx, 1);
+      global.DhikrFarmStore.saveState(appState);
+      global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
+      syncAyahBookmarkButtons();
+      renderBookmarkStatus(`Removed ${getChapterName(ch)} ${ch}:${ayahNum}`);
+    } else {
+      playIndex = idx;
+      addBookmarkAt(ch, ayahNum, true);
+    }
+  }
+
+  function saveBookmark(showFeedback = true) {
+    if (!appState) return;
+    const ayahNumber = currentAyahs[Math.max(0, Math.min(playIndex, currentAyahs.length - 1))]?.number || 1;
+    addBookmarkAt(getSelectedChapter(), ayahNumber, showFeedback);
+  }
+
+  function removeBookmarkById(id) {
+    if (!appState) return;
+    appState.quran.bookmarks = getBookmarks().filter((b) => b.id !== id);
+    global.DhikrFarmStore.saveState(appState);
+    global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
+    syncAyahBookmarkButtons();
+    renderBookmarkStatus("Bookmark removed.");
   }
 
   function clearBookmark() {
     if (!appState) return;
-    appState.quran.bookmark = null;
+    appState.quran.bookmarks = [];
     global.DhikrFarmStore.saveState(appState);
-    renderBookmarkStatus("Bookmark cleared.");
+    syncAyahBookmarkButtons();
+    renderBookmarkStatus("All bookmarks cleared.");
   }
 
-  async function continueBookmark() {
-    const bm = appState?.quran?.bookmark;
+  async function jumpToBookmark(bm) {
     if (!bm) return;
+    global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
     const chSel = document.getElementById("quran-chapter");
     const recSel = document.getElementById("quran-reciter");
     const modeSel = document.getElementById("quran-mode");
@@ -297,24 +378,73 @@
     highlightAyah(playIndex);
   }
 
+  async function continueBookmark() {
+    const list = getBookmarks();
+    if (!list.length) return;
+    await jumpToBookmark(list[0]);
+  }
+
+  function renderBookmarksBar() {
+    const bar = document.getElementById("quran-bookmarks-bar");
+    if (!bar) return;
+    const list = getBookmarks();
+    bar.classList.toggle("hidden", list.length === 0);
+    if (!list.length) {
+      bar.innerHTML = "";
+      return;
+    }
+    bar.innerHTML = list
+      .map(
+        (b) => `
+        <div class="quran-bm-chip">
+          <button class="quran-bm-jump" type="button" data-bm-jump="${escapeHtml(b.id)}">
+            <span class="material-symbols-rounded mi mi-bm-chip" aria-hidden="true">bookmark</span>
+            <span>${escapeHtml(getChapterName(b.chapter))} ${b.chapter}:${b.ayah}</span>
+          </button>
+          <button class="quran-bm-del" type="button" data-bm-del="${escapeHtml(b.id)}" aria-label="Remove bookmark">×</button>
+        </div>
+      `
+      )
+      .join("");
+
+    bar.querySelectorAll("[data-bm-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-bm-jump");
+        const bm = getBookmarks().find((x) => x.id === id);
+        if (bm) jumpToBookmark(bm);
+      });
+    });
+    bar.querySelectorAll("[data-bm-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        removeBookmarkById(btn.getAttribute("data-bm-del"));
+      });
+    });
+  }
+
   function renderBookmarkStatus(tempText = null) {
     const label = document.getElementById("quran-bookmark-label");
     const contBtn = document.getElementById("quran-continue-btn");
     const clearBtn = document.getElementById("quran-clear-bm-btn");
-    const bm = appState?.quran?.bookmark;
+    const list = getBookmarks();
+    const latest = list[0] || null;
 
-    if (contBtn) contBtn.disabled = !bm;
-    if (clearBtn) clearBtn.disabled = !bm;
+    if (contBtn) contBtn.disabled = !latest;
+    if (clearBtn) clearBtn.disabled = !latest;
+    renderBookmarksBar();
 
     if (!label) return;
     if (tempText) {
       label.textContent = tempText;
-      setTimeout(() => renderBookmarkStatus(null), 1500);
+      setTimeout(() => renderBookmarkStatus(null), 1600);
       return;
     }
-    label.textContent = bm
-      ? `Saved: ${getChapterName(bm.chapter)} ${bm.chapter}:${bm.ayah}`
-      : "No bookmark saved yet";
+    if (!latest) {
+      label.textContent = "No bookmarks saved yet";
+    } else if (list.length === 1) {
+      label.textContent = `1 bookmark • ${getChapterName(latest.chapter)} ${latest.chapter}:${latest.ayah}`;
+    } else {
+      label.textContent = `${list.length} bookmarks • Latest: ${getChapterName(latest.chapter)} ${latest.chapter}:${latest.ayah}`;
+    }
   }
 
   function initQuranUI(state) {
@@ -326,7 +456,7 @@
     function populateSurahs(filter = "") {
       if (!chapterSelect) return;
       const q = filter.trim().toLowerCase();
-      const prevVal = chapterSelect.value || String(state.quran?.bookmark?.chapter || 1);
+      const prevVal = chapterSelect.value || String(getBookmarks()[0]?.chapter || 1);
       const opts = global.DhikrFarmData.QURAN_CHAPTERS.map((name, idx) => ({
         num: idx + 1,
         name
@@ -349,8 +479,8 @@
       ).join("");
     }
 
-    // Hydrate from bookmark if present
-    const bm = state.quran?.bookmark;
+    // Hydrate from latest bookmark if present
+    const bm = getBookmarks()[0];
     if (bm) {
       if (chapterSelect) chapterSelect.value = String(bm.chapter || 1);
       if (reciterSelect) reciterSelect.value = bm.reciter || "ar.alafasy";

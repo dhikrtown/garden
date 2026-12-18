@@ -270,6 +270,7 @@
     farmHome?.pauseCharacter();
     if (!customEntry?.silent) {
       global.DhikrFarmSound.playWaterTap(state.settings?.soundEnabled !== false);
+      global.DhikrFarmSound.haptic("light", state.settings?.hapticsEnabled !== false);
     }
     overlay.classList.remove("hidden");
   }
@@ -361,17 +362,20 @@
     const planted = global.DhikrFarmStore.getDhikrCount(state, d.id);
     const golden = Math.floor(planted / global.DhikrFarmStore.GOLDEN_MILESTONE);
     const sprUrl = global.DhikrPlantingField.getSpriteUrl(`tree_${d.plantStyle || "olive"}`);
+    const summaryText = d.meaning && d.desc
+      ? `${d.meaning} — ${d.desc}`
+      : (d.meaning || d.desc || "");
     return `
       <div class="dhikr-card">
         <div class="dhikr-card-top">
           <img class="dhikr-sprite-preview" src="${sprUrl}" alt="" />
-          <div>
+          <div class="dhikr-card-head-text">
             <div class="dhikr-card-title">${escapeHtml(d.name)}</div>
             <div class="dhikr-count-tag">Planted: ${planted}${golden ? ` • <span class="material-symbols-rounded mi mi-star-inline" aria-hidden="true">star</span> ${golden} Golden` : ""}</div>
           </div>
         </div>
         ${d.arabic ? `<div class="dhikr-card-arabic" dir="rtl">${escapeHtml(d.arabic)}</div>` : ""}
-        ${d.meaning ? `<div class="dhikr-card-meaning">${escapeHtml(d.meaning)}</div>` : ""}
+        ${summaryText ? `<div class="dhikr-card-meaning">${escapeHtml(summaryText)}</div>` : ""}
         <div class="dhikr-card-foot">
           ${isCustom ? `<button class="sv-btn sv-btn-danger" type="button" data-delete-dhikr="${escapeHtml(d.id)}">Delete</button>` : "<span></span>"}
           <button class="sv-btn sv-btn-green" type="button" data-select-dhikr="${escapeHtml(d.id)}">Start Planting</button>
@@ -481,12 +485,14 @@
   function initSettingsUI() {
     const genderEl = document.getElementById("setting-gender");
     const soundEl = document.getElementById("setting-sound");
+    const hapticsEl = document.getElementById("setting-haptics");
     const skyEl = document.getElementById("setting-sky");
 
     const syncSettingsControls = () => {
       if (genderEl) genderEl.value = state.character?.gender || "female";
       soundEl.checked = state.settings.soundEnabled !== false;
-      skyEl.value = state.settings.skyMode || "day";
+      if (hapticsEl) hapticsEl.checked = state.settings.hapticsEnabled !== false;
+      skyEl.value = state.settings.skyMode || "auto";
     };
 
     if (genderEl) {
@@ -503,6 +509,12 @@
     soundEl.addEventListener("change", () => {
       state.settings.soundEnabled = soundEl.checked;
       global.DhikrFarmStore.saveState(state);
+    });
+
+    hapticsEl?.addEventListener("change", () => {
+      state.settings.hapticsEnabled = hapticsEl.checked;
+      global.DhikrFarmStore.saveState(state);
+      if (hapticsEl.checked) global.DhikrFarmSound.haptic("tap", true);
     });
 
     skyEl.addEventListener("change", () => {
@@ -593,19 +605,27 @@
     });
 
     // Hotbar & HUD bindings — character walks smoothly to each destination before opening!
+    const tapHaptic = () => global.DhikrFarmSound.haptic("light", state.settings?.hapticsEnabled !== false);
     document.getElementById("dock-plant").addEventListener("click", () => {
+      tapHaptic();
       farmHome.goToDestination("grove", "Planting!", () => openPlantModal(false));
     });
     document.getElementById("dock-salah").addEventListener("click", () => {
+      tapHaptic();
       farmHome.goToDestination("cottage", "Salah Times", () => openModal("salah-modal"));
     });
     document.getElementById("hud-salah-btn").addEventListener("click", () => {
+      tapHaptic();
       farmHome.goToDestination("cottage", "Salah Times", () => openModal("salah-modal"));
     });
     document.getElementById("dock-quran").addEventListener("click", () => {
+      tapHaptic();
       farmHome.goToDestination("quran", "Quran", () => openModal("quran-modal"));
     });
-    document.getElementById("btn-settings").addEventListener("click", () => openModal("settings-modal"));
+    document.getElementById("btn-settings").addEventListener("click", () => {
+      tapHaptic();
+      openModal("settings-modal");
+    });
 
     // Planting field interactions (tap anywhere on field OR press Plant +1 button OR Spacebar!)
     document.getElementById("planting-scroll").addEventListener("click", (ev) => {

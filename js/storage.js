@@ -31,7 +31,8 @@
       },
       settings: {
         soundEnabled: true,
-        skyMode: "day" // day | sunset | night | auto
+        hapticsEnabled: true,
+        skyMode: "auto" // auto | dawn | day | sunset | night
       },
       character: {
         gender: "female", // female (hijab) | male (kufi)
@@ -39,12 +40,21 @@
       },
       salah: {
         mode: "auto",
-        city: "Kuala Lumpur",
-        country: "Malaysia",
-        method: 3
+        city: "Manila",
+        country: "Philippines",
+        method: 3,
+        alarms: {
+          enabled: false,
+          offsetMins: 0,
+          Fajr: true,
+          Dhuhr: true,
+          Asr: true,
+          Maghrib: true,
+          Isha: true
+        }
       },
       quran: {
-        bookmark: null
+        bookmarks: []
       }
     };
   }
@@ -63,10 +73,40 @@
         stats: { ...base.stats, ...(parsed.stats || {}) },
         settings: { ...base.settings, ...(parsed.settings || {}) },
         character: { ...base.character, ...(parsed.character || {}) },
-        salah: { ...base.salah, ...(parsed.salah || {}) },
-        quran: { ...base.quran, ...(parsed.quran || {}) }
+        salah: {
+          ...base.salah,
+          ...(parsed.salah || {}),
+          alarms: { ...base.salah.alarms, ...(parsed.salah?.alarms || {}) }
+        },
+        quran: {
+          ...base.quran,
+          ...(parsed.quran || {})
+        }
       };
       delete merged.farmTrees;
+
+      // Migrate legacy single Quran bookmark -> multiple bookmarks list cleanly
+      if (!Array.isArray(merged.quran.bookmarks)) {
+        merged.quran.bookmarks = [];
+      }
+      if (merged.quran.bookmark && merged.quran.bookmark.chapter) {
+        const legacy = merged.quran.bookmark;
+        const dup = merged.quran.bookmarks.some(
+          (b) => b.chapter === legacy.chapter && b.ayah === legacy.ayah
+        );
+        if (!dup) {
+          merged.quran.bookmarks.unshift({
+            id: `bm-legacy-${legacy.chapter}-${legacy.ayah}`,
+            chapter: legacy.chapter,
+            ayah: legacy.ayah || 1,
+            reciter: legacy.reciter || "ar.alafasy",
+            mode: legacy.mode || "arabic",
+            flow: legacy.flow || "auto",
+            savedAt: legacy.savedAt || Date.now()
+          });
+        }
+        delete merged.quran.bookmark;
+      }
 
       const today = todayStr();
       if (merged.stats.todayDate !== today) {
