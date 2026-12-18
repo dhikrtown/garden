@@ -1242,6 +1242,84 @@ button:disabled {
 
 .quran-head-info {
   min-width: 0;
+  flex: 1;
+}
+
+.quran-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.quran-surah-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.quran-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--wood-dark);
+  border-radius: 6px;
+  background: var(--parchment-card);
+  color: var(--wood-dark);
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(79, 39, 16, 0.25);
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+
+.quran-step-btn:hover:not(:disabled) {
+  background: #fff2be;
+  transform: translateY(-1px);
+}
+
+.quran-step-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.quran-step-btn .mi {
+  font-size: 1.2rem;
+}
+
+.quran-clear-bm-span {
+  grid-column: 1 / -1;
+}
+
+.quran-surah-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 12px 4px 6px;
+  border-top: 2px dashed rgba(122, 68, 32, 0.35);
+}
+
+.quran-surah-nav-btn {
+  flex: 1 1 180px;
+  justify-content: center;
+  padding: 9px 14px;
+  font-size: 1.02rem;
+}
+
+.quran-surah-nav-spacer {
+  flex: 1 1 0;
+}
+
+.quran-surah-end-note {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin: 0 auto;
 }
 
 #quran-active-surah {

@@ -138,11 +138,35 @@
   ];
 
   const QURAN_RECITERS = [
-    { id: "ar.alafasy", name: "Mishary Alafasy" },
-    { id: "ar.abdulbasitmurattal", name: "Abdul Basit Murattal" },
+    { id: "ar.alafasy", name: "Mishary Rashid Alafasy" },
+    { id: "ar.mahermuaiqly", name: "Maher Al Muaiqly" },
+    { id: "ar.abdurrahmaansudais", name: "Abdurrahman As-Sudais" },
+    { id: "ar.saoodshuraym", name: "Saud Al-Shuraim" },
     { id: "ar.husary", name: "Mahmoud Khalil Al-Husary" },
+    { id: "ar.husarymujawwad", name: "Al-Husary (Mujawwad)" },
+    { id: "ar.abdulbasitmurattal", name: "Abdul Basit (Murattal)" },
+    { id: "ar.abdulsamad", name: "Abdul Basit (Mujawwad)" },
     { id: "ar.minshawi", name: "Mohamed Siddiq Al-Minshawi" },
-    { id: "ar.saoodshuraym", name: "Saud Al-Shuraim" }
+    { id: "ar.minshawimujawwad", name: "Al-Minshawi (Mujawwad)" },
+    { id: "ar.hudhaify", name: "Ali Al-Hudhaify" },
+    { id: "ar.shaatree", name: "Abu Bakr Ash-Shaatree" },
+    { id: "ar.ahmedajamy", name: "Ahmed ibn Ali Al-Ajamy" },
+    { id: "ar.hanirifai", name: "Hani Ar-Rifai" },
+    { id: "ar.muhammadayyoub", name: "Muhammad Ayyoub" },
+    { id: "ar.muhammadjibreel", name: "Muhammad Jibreel" },
+    { id: "ar.abdullahbasfar", name: "Abdullah Basfar" },
+    { id: "ar.aymanswoaid", name: "Ayman Sowaid (Tajweed)" },
+    { id: "ar.ibrahimakhbar", name: "Ibrahim Akhdar" }
+  ];
+
+  const QURAN_TRANSLATIONS = [
+    { id: "en.itani", name: "Clear Qur'an (Talal Itani — Modern)" },
+    { id: "en.sahih", name: "Saheeh International (Standard)" },
+    { id: "en.wahiduddin", name: "Wahiduddin Khan (Smooth Modern)" },
+    { id: "en.asad", name: "Muhammad Asad (Literary)" },
+    { id: "en.yusufali", name: "Abdullah Yusuf Ali (Classic)" },
+    { id: "en.pickthall", name: "Marmaduke Pickthall (Concise)" },
+    { id: "en.hilali", name: "Al-Hilali & Muhsin Khan (Detailed)" }
   ];
 
   const POPULAR_CITIES = [
@@ -182,6 +206,7 @@
     DEFAULT_DHIKR,
     QURAN_CHAPTERS,
     QURAN_RECITERS,
+    QURAN_TRANSLATIONS,
     POPULAR_CITIES
   };
 })(window);

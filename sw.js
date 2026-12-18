@@ -1,6 +1,14 @@
 /* Dhikr Farm — Offline-First PWA Service Worker */
-const SHELL_CACHE = "dhikr-farm-shell-v17";
+const SHELL_CACHE = "dhikr-farm-shell-v21";
 const RUNTIME_CACHE = "dhikr-farm-runtime-v1";
+const MAX_RUNTIME_ENTRIES = 60;
+
+async function trimRuntimeCache(cache) {
+  const keys = await cache.keys();
+  if (keys.length <= MAX_RUNTIME_ENTRIES) return;
+  const excess = keys.slice(0, keys.length - MAX_RUNTIME_ENTRIES);
+  await Promise.all(excess.map((k) => cache.delete(k)));
+}
 
 const PRECACHE_URLS = [
   "./",
@@ -156,7 +164,9 @@ self.addEventListener("fetch", (event) => {
         cache.match(request).then((cached) => {
           const netFetch = fetch(request)
             .then((res) => {
-              if (res && res.ok) cache.put(request, res.clone());
+              if (res && res.ok) {
+              cache.put(request, res.clone()).then(() => trimRuntimeCache(cache));
+            }
               return res;
             })
             .catch(() => cached);
@@ -177,7 +187,9 @@ self.addEventListener("fetch", (event) => {
       caches.open(RUNTIME_CACHE).then((cache) =>
         fetch(request)
           .then((res) => {
-            if (res && res.ok) cache.put(request, res.clone());
+            if (res && res.ok) {
+              cache.put(request, res.clone()).then(() => trimRuntimeCache(cache));
+            }
             return res;
           })
           .catch(() => cache.match(request))

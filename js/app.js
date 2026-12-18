@@ -83,13 +83,134 @@
   let dialogueOrder = [];
   let dialoguePos = 0;
 
+  // Lightweight 1-slot daily cache (~1 KB forever — overwritten each new day, zero growth!)
+  const DAILY_CACHE_KEY = "dhikrFarmDaily_v1";
+  const DAILY_AYAH_REFS = [
+    "2:152", "2:153", "2:186", "2:286", "3:139", "3:159", "3:173", "3:200",
+    "7:56", "9:40", "9:51", "13:28", "14:7", "16:97", "16:128", "20:46",
+    "20:114", "29:69", "31:17", "33:41", "39:53", "40:60", "41:34", "49:10",
+    "55:60", "65:3", "65:7", "93:4", "93:5", "94:5", "94:6"
+  ];
+  const DAILY_BUKHARI_NUMS = [
+    1, 10, 13, 69, 481, 1417, 5027, 5641, 5986, 6021,
+    6035, 6114, 6116, 6125, 6307, 6407, 6412, 6465, 7505
+  ];
+  let dailyReminders = null;
+
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function dayNumber() {
+    const d = new Date();
+    return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  }
+
+  function loadDailyCache() {
+    try {
+      const raw = localStorage.getItem(DAILY_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveDailyCache(entry) {
+    try {
+      localStorage.setItem(DAILY_CACHE_KEY, JSON.stringify(entry));
+    } catch (_) {}
+  }
+
+  function cleanHadithText(text) {
+    let t = String(text || "")
+      .replace(/^\uFEFF/, "")
+      .replace(/\s*\(See Hadith No\.?\s*\d*\)\s*$/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    // Close unmatched opening double-quote if source edition dropped trailing quote
+    const quotes = (t.match(/"/g) || []).length;
+    if (quotes % 2 === 1) t += '"';
+    if (t && !/[.!?"]$/.test(t)) t += ".";
+    return t;
+  }
+
+  async function refreshDailyReminders() {
+    const today = todayKey();
+    const translation = state?.quran?.translation || "en.itani";
+    const cached = loadDailyCache();
+    if (cached) dailyReminders = cached;
+
+    if (cached && cached.date === today && cached.translation === translation && cached.ayah && cached.hadith) {
+      return;
+    }
+
+    const dayIdx = dayNumber();
+    const ayahRef = DAILY_AYAH_REFS[dayIdx % DAILY_AYAH_REFS.length];
+    const bukhariNum = DAILY_BUKHARI_NUMS[dayIdx % DAILY_BUKHARI_NUMS.length];
+    const nextEntry = {
+      date: today,
+      translation,
+      ayah: cached?.date === today && cached.translation === translation ? cached.ayah : null,
+      hadith: cached?.date === today ? cached.hadith : null
+    };
+
+    const tasks = [];
+    if (!nextEntry.ayah) {
+      tasks.push(
+        fetch(`https://api.alquran.cloud/v1/ayah/${ayahRef}/${translation}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j) => {
+            const d = j?.data;
+            const txt = String(d?.text || "").replace(/^\uFEFF/, "").trim();
+            if (txt && d?.surah) {
+              nextEntry.ayah = `"${txt}" — Surah ${d.surah.englishName} (${d.surah.number}:${d.numberInSurah})`;
+            }
+          })
+          .catch(() => {})
+      );
+    }
+
+    if (!nextEntry.hadith) {
+      tasks.push(
+        fetch(`https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/eng-bukhari/${bukhariNum}.json`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j) => {
+            const h = j?.hadiths?.[0];
+            const txt = cleanHadithText(h?.text);
+            if (txt) {
+              nextEntry.hadith = `${txt} (Sahih al-Bukhari ${bukhariNum})`;
+            }
+          })
+          .catch(() => {})
+      );
+    }
+
+    await Promise.all(tasks);
+    if (nextEntry.ayah || nextEntry.hadith) {
+      dailyReminders = nextEntry;
+      saveDailyCache(nextEntry);
+      dialogueOrder = [];
+    }
+  }
+
   function buildVerifiedSayings() {
     const total = state.stats?.totalPlanted || 0;
     const today = state.stats?.todayCount || 0;
     const nextSalahText = document.getElementById("hud-next-salah")?.textContent?.trim() || "";
     const hasLiveSalah = nextSalahText && nextSalahText !== "Salah" && !nextSalahText.includes("Loading");
 
-    const items = [
+    const items = [];
+    if (dailyReminders?.ayah) {
+      items.push({ tag: "Daily Ayah", text: dailyReminders.ayah });
+    }
+    if (dailyReminders?.hadith) {
+      items.push({ tag: "Daily Hadith", text: dailyReminders.hadith });
+    }
+
+    items.push(
       // Prayer Reminder (live when Salah times loaded!)
       {
         tag: "Prayer Reminder",
@@ -187,7 +308,7 @@
           ? `MashAllah! You have planted ${total} remembrance tree${total === 1 ? "" : "s"} so far${today ? ` (${today} today)` : ""}. May Allah accept every one.`
           : "Welcome to your peaceful Dhikr Garden! Tap Plant Dhikr below to sow your first tree of remembrance."
       }
-    ];
+    );
     return items;
   }
 
@@ -720,8 +841,9 @@
       setTimeout(() => announceSessionRecord(), 360);
     }
 
-    // Pre-fetch next Salah time for the top Stardew clock pill
+    // Pre-fetch next Salah time & 1-slot daily Ayah/Hadith reminder (overwritten each day, zero growth)
     global.DhikrFarmSalah.loadSalah(state).catch(() => {});
+    refreshDailyReminders().catch(() => {});
   }
 
   function initWelcomeModal() {

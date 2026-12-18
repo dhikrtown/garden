@@ -54,7 +54,11 @@
         }
       },
       quran: {
-        bookmarks: []
+        bookmarks: [],
+        reciter: "ar.alafasy",
+        translation: "en.itani",
+        mode: "arabic",
+        flow: "auto-next"
       }
     };
   }

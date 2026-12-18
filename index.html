@@ -369,7 +369,17 @@
       <div class="sv-modal modal-xl">
         <div class="sv-modal-head quran-head-compact">
           <div class="quran-head-info">
-            <h2 id="quran-modal-title" class="title-with-icon"><span class="material-symbols-rounded mi mi-title mi-book" aria-hidden="true">menu_book</span><span>Quran · <span id="quran-active-surah">1. Al-Fatihah</span></span></h2>
+            <div class="quran-title-row">
+              <h2 id="quran-modal-title" class="title-with-icon"><span class="material-symbols-rounded mi mi-title mi-book" aria-hidden="true">menu_book</span><span>Quran · <span id="quran-active-surah">1. Al-Fatihah</span></span></h2>
+              <div class="quran-surah-stepper" role="group" aria-label="Switch surah">
+                <button class="quran-step-btn" id="quran-prev-surah-btn" type="button" title="Previous Surah" aria-label="Previous Surah" disabled>
+                  <span class="material-symbols-rounded mi" aria-hidden="true">chevron_left</span>
+                </button>
+                <button class="quran-step-btn" id="quran-next-surah-btn" type="button" title="Next Surah" aria-label="Next Surah">
+                  <span class="material-symbols-rounded mi" aria-hidden="true">chevron_right</span>
+                </button>
+              </div>
+            </div>
             <p class="modal-sub" id="quran-bookmark-label">No bookmark saved yet</p>
           </div>
           <button class="sv-close" data-close-modal="quran-modal" type="button" aria-label="Close">×</button>
@@ -379,7 +389,7 @@
         <div class="quran-actions-bar">
           <div class="btn-group quran-primary-btns">
             <button class="sv-btn sv-btn-green btn-with-icon" id="quran-listen-btn" type="button"><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">play_arrow</span><span>Listen</span></button>
-            <button class="sv-btn sv-btn-muted hide-when-disabled" id="quran-next-btn" type="button" disabled>Next</button>
+            <button class="sv-btn sv-btn-muted hide-when-disabled" id="quran-next-btn" type="button" disabled>Next Ayah</button>
             <button class="sv-btn sv-btn-muted" id="quran-stop-btn" type="button">Stop</button>
             <button class="sv-btn sv-btn-amber btn-with-icon" id="quran-save-bm-btn" type="button"><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">bookmark_add</span><span>Bookmark</span></button>
             <button class="sv-btn sv-btn-muted hide-when-disabled" id="quran-continue-btn" type="button" disabled>Resume</button>
@@ -392,21 +402,24 @@
         <!-- Multiple Saved Bookmarks Strip (auto-hidden when empty to maximize reading space!) -->
         <div class="quran-bookmarks-bar hidden" id="quran-bookmarks-bar" aria-label="Saved Quran bookmarks"></div>
 
-        <!-- Collapsible Surah, Reciter & Playback Options (hidden by default on mobile to maximize reading space!) -->
+        <!-- Collapsible Surah, Reciter, English Translation & Playback Options (hidden by default on mobile!) -->
         <div class="quran-options-panel is-collapsed" id="quran-options-panel">
           <div class="quran-toolbar">
             <input type="search" id="quran-surah-search" class="sv-input quran-search" placeholder="Filter surah..." />
             <select id="quran-chapter" class="sv-input" aria-label="Choose surah"></select>
-            <select id="quran-reciter" class="sv-input" aria-label="Choose reciter"></select>
+            <select id="quran-reciter" class="sv-input" aria-label="Choose Arabic reciter"></select>
+            <select id="quran-translation" class="sv-input" aria-label="Choose English translation"></select>
             <select id="quran-mode" class="sv-input" aria-label="Voice mode">
               <option value="arabic">Arabic Recitation</option>
-              <option value="bilingual">Arabic + English Voice</option>
+              <option value="bilingual">Arabic + English (Device Voice)</option>
+              <option value="english">English Only (Device Voice)</option>
             </select>
             <select id="quran-flow" class="sv-input" aria-label="Playback flow">
-              <option value="auto">Auto Play</option>
+              <option value="auto-next">Auto Play + Next Surah</option>
+              <option value="auto">Auto Play (This Surah)</option>
               <option value="perayah">Pause Per Ayah</option>
             </select>
-            <button class="sv-btn sv-btn-danger" id="quran-clear-bm-btn" type="button" disabled>Clear All Bookmarks</button>
+            <button class="sv-btn sv-btn-danger quran-clear-bm-span" id="quran-clear-bm-btn" type="button" disabled>Clear All Bookmarks</button>
           </div>
         </div>
 

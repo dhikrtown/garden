@@ -5,41 +5,65 @@
       number: 1,
       arabic: "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
       transliteration: "Bismi Allahi ar-Rahmani ar-Rahim",
-      translation: "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
-      audio: ""
+      translation: "In the name of God, the Gracious, the Merciful.",
+      audio: "",
+      englishAudio: ""
     },
     {
       number: 2,
       arabic: "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ",
       transliteration: "Al-hamdu lillahi rabbi al-'alamin",
-      translation: "All praise is due to Allah, Lord of the worlds.",
-      audio: ""
+      translation: "Praise be to God, Lord of the Worlds.",
+      audio: "",
+      englishAudio: ""
     },
     {
       number: 3,
       arabic: "ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
       transliteration: "Ar-Rahmani ar-Rahim",
-      translation: "The Entirely Merciful, the Especially Merciful,",
-      audio: ""
+      translation: "The Most Gracious, the Most Merciful.",
+      audio: "",
+      englishAudio: ""
     },
     {
       number: 4,
       arabic: "مَـٰلِكِ يَوْمِ ٱلدِّينِ",
       transliteration: "Maliki yawmi ad-din",
-      translation: "Sovereign of the Day of Recompense.",
-      audio: ""
+      translation: "Master of the Day of Judgment.",
+      audio: "",
+      englishAudio: ""
     }
   ];
 
   let appState = null;
   let loadedChapter = null;
   let loadedReciter = null;
+  let loadedTranslation = null;
   let currentAyahs = [];
   let audioEl = null;
+  const audioPreloadCache = new Map();
   let isPlaying = false;
   let playIndex = 0;
   let playToken = 0;
   let loadToken = 0;
+
+  function cleanText(str) {
+    return String(str || "").replace(/^\uFEFF/, "").trim();
+  }
+
+  function isSaheehSelected() {
+    return getSelectedTranslation() === "en.sahih";
+  }
+
+  function syncVoiceModeLabels() {
+    const modeSel = document.getElementById("quran-mode");
+    if (!modeSel) return;
+    const label = isSaheehSelected() ? "Ibrahim Walk" : "Device Voice";
+    const biOpt = modeSel.querySelector('option[value="bilingual"]');
+    const enOpt = modeSel.querySelector('option[value="english"]');
+    if (biOpt) biOpt.textContent = `Arabic + English (${label})`;
+    if (enOpt) enOpt.textContent = `English Only (${label})`;
+  }
 
   function escapeHtml(str) {
     return String(str || "").replace(/[&<>'"]/g, (ch) => ({
@@ -63,12 +87,39 @@
     return document.getElementById("quran-reciter")?.value || "ar.alafasy";
   }
 
+  function getSelectedTranslation() {
+    return document.getElementById("quran-translation")?.value || "en.itani";
+  }
+
   function getVoiceMode() {
     return document.getElementById("quran-mode")?.value || "arabic";
   }
 
   function getPlaybackFlow() {
-    return document.getElementById("quran-flow")?.value || "auto";
+    return document.getElementById("quran-flow")?.value || "auto-next";
+  }
+
+  function saveQuranPrefs() {
+    if (!appState) return;
+    appState.quran.reciter = getSelectedReciter();
+    appState.quran.translation = getSelectedTranslation();
+    appState.quran.mode = getVoiceMode();
+    appState.quran.flow = getPlaybackFlow();
+    global.DhikrFarmStore.saveState(appState);
+  }
+
+  function syncSurahNavButtons(chapter) {
+    const ch = Math.max(1, Math.min(114, Number(chapter) || 1));
+    const prevBtn = document.getElementById("quran-prev-surah-btn");
+    const nextBtn = document.getElementById("quran-next-surah-btn");
+    if (prevBtn) {
+      prevBtn.disabled = ch <= 1;
+      prevBtn.title = ch > 1 ? `Previous: ${ch - 1}. ${getChapterName(ch - 1)}` : "First Surah";
+    }
+    if (nextBtn) {
+      nextBtn.disabled = ch >= 114;
+      nextBtn.title = ch < 114 ? `Next: ${ch + 1}. ${getChapterName(ch + 1)}` : "Last Surah";
+    }
   }
 
   function setStatus(message) {
@@ -78,38 +129,75 @@
     }
   }
 
-  async function loadChapter(chapter = 1, reciter = "ar.alafasy") {
+  async function loadChapter(chapter = 1, reciter = "ar.alafasy", translation = null) {
     stopListening();
     const myToken = ++loadToken;
-    loadedChapter = chapter;
+    const ch = Math.max(1, Math.min(114, Number(chapter) || 1));
+    const tr = translation || getSelectedTranslation();
+    loadedChapter = ch;
     loadedReciter = reciter;
+    loadedTranslation = tr;
     const surahLbl = document.getElementById("quran-active-surah");
-    if (surahLbl) surahLbl.textContent = `${chapter}. ${getChapterName(chapter)}`;
-    setStatus(`Loading Surah ${chapter}. ${getChapterName(chapter)}...`);
+    if (surahLbl) surahLbl.textContent = `${ch}. ${getChapterName(ch)}`;
+    syncSurahNavButtons(ch);
+    setStatus(`Loading Surah ${ch}. ${getChapterName(ch)}...`);
 
     try {
-      const url = `https://api.alquran.cloud/v1/surah/${chapter}/editions/quran-uthmani,en.sahih,en.transliteration,${reciter}`;
+      const useWalk = tr === "en.sahih";
+      const editions = useWalk
+        ? `quran-uthmani,${tr},en.transliteration,${reciter},en.walk`
+        : `quran-uthmani,${tr},en.transliteration,${reciter}`;
+      const url = `https://api.alquran.cloud/v1/surah/${ch}/editions/${editions}`;
       const res = await fetch(url);
-      if (myToken !== loadToken) return;
+      if (myToken !== loadToken) return false;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
-      if (myToken !== loadToken) return;
-      const [arabic, english, translit, audio] = json.data || [];
+      if (myToken !== loadToken) return false;
+      const [arabic, english, translit, audio, enAudio] = json.data || [];
       if (!arabic?.ayahs || !english?.ayahs) throw new Error("Unexpected response");
 
       currentAyahs = arabic.ayahs.map((a, idx) => ({
         number: idx + 1,
-        arabic: a.text,
-        translation: english.ayahs[idx]?.text || "",
-        transliteration: translit?.ayahs?.[idx]?.text || "",
-        audio: audio?.ayahs?.[idx]?.audio || ""
+        arabic: cleanText(a.text),
+        translation: cleanText(english.ayahs[idx]?.text || ""),
+        transliteration: cleanText(translit?.ayahs?.[idx]?.text || ""),
+        audio: audio?.ayahs?.[idx]?.audio || "",
+        englishAudio: useWalk ? (enAudio?.ayahs?.[idx]?.audio || "") : ""
       }));
       renderAyahs(currentAyahs);
+      const body = document.getElementById("quran-body");
+      if (body) body.scrollTop = 0;
+      return true;
     } catch (err) {
-      if (myToken !== loadToken) return;
+      if (myToken !== loadToken) return false;
       console.warn("Quran fetch fallback:", err);
       currentAyahs = FALLBACK_AYAHS;
       renderAyahs(currentAyahs, "Offline preview shown. Connect to the internet for all 114 surahs and recitations.");
+      return false;
+    }
+  }
+
+  async function goToSurah(targetChapter, { autoPlay = false } = {}) {
+    const ch = Math.max(1, Math.min(114, Number(targetChapter) || 1));
+    if (ch === loadedChapter && !autoPlay && currentAyahs.length) return;
+    global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
+
+    // Clear active search filter if the target surah isn't in the filtered dropdown
+    const searchInput = document.getElementById("quran-surah-search");
+    const chapterSelect = document.getElementById("quran-chapter");
+    if (chapterSelect && !Array.from(chapterSelect.options).some((o) => Number(o.value) === ch)) {
+      if (searchInput) searchInput.value = "";
+      chapterSelect.innerHTML = global.DhikrFarmData.QURAN_CHAPTERS.map(
+        (name, idx) => `<option value="${idx + 1}">${idx + 1}. ${name}</option>`
+      ).join("");
+    }
+    if (chapterSelect) chapterSelect.value = String(ch);
+
+    playIndex = 0;
+    const expectedPlayToken = playToken + 1; // loadChapter calls stopListening() once synchronously
+    const ok = await loadChapter(ch, getSelectedReciter(), getSelectedTranslation());
+    if (autoPlay && ok && currentAyahs.length && playToken === expectedPlayToken) {
+      startListening(0);
     }
   }
 
@@ -151,7 +239,27 @@
           </article>
         `;
         })
-        .join("");
+        .join("") +
+      `
+      <nav class="quran-surah-footer" aria-label="Continue to previous or next surah">
+        ${
+          ch > 1
+            ? `<button class="sv-btn sv-btn-muted quran-surah-nav-btn btn-with-icon" type="button" data-go-surah="${ch - 1}">
+                <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">arrow_back</span>
+                <span>Previous · ${ch - 1}. ${escapeHtml(getChapterName(ch - 1))}</span>
+              </button>`
+            : `<span class="quran-surah-nav-spacer"></span>`
+        }
+        ${
+          ch < 114
+            ? `<button class="sv-btn sv-btn-green quran-surah-nav-btn btn-with-icon" type="button" data-go-surah="${ch + 1}">
+                <span>Continue · ${ch + 1}. ${escapeHtml(getChapterName(ch + 1))}</span>
+                <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">arrow_forward</span>
+              </button>`
+            : `<span class="quran-surah-end-note">Completed Surah 114 · An-Nas</span>`
+        }
+      </nav>
+      `;
 
     body.querySelectorAll("[data-play-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -164,6 +272,13 @@
       btn.addEventListener("click", () => {
         const idx = Number(btn.getAttribute("data-bm-idx"));
         toggleAyahBookmark(idx);
+      });
+    });
+
+    body.querySelectorAll("[data-go-surah]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextCh = Number(btn.getAttribute("data-go-surah"));
+        goToSurah(nextCh);
       });
     });
   }
@@ -192,6 +307,7 @@
       audioEl.src = "";
       audioEl = null;
     }
+    audioPreloadCache.clear();
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -219,22 +335,42 @@
   }
 
   async function playCurrentAyah(token) {
-    if (!isPlaying || token !== playToken || playIndex >= currentAyahs.length) {
-      if (token === playToken) stopListening();
+    if (!isPlaying || token !== playToken) return;
+    if (playIndex >= currentAyahs.length) {
+      if (getPlaybackFlow() === "auto-next" && (loadedChapter || 1) < 114) {
+        await wait(550);
+        if (!isPlaying || token !== playToken) return;
+        await goToSurah((loadedChapter || 1) + 1, { autoPlay: true });
+        return;
+      }
+      stopListening();
       return;
     }
     const ayah = currentAyahs[playIndex];
+    const mode = getVoiceMode();
     highlightAyah(playIndex);
 
-    await playArabicAudio(ayah);
-    if (!isPlaying || token !== playToken) return;
-
-    if (getVoiceMode() === "bilingual" && ayah.translation) {
-      await wait(250);
-      if (!isPlaying || token !== playToken) return;
-      await speakEnglish(ayah.translation);
+    // Preload the matching English MP3 & next ayah while current ayah plays so transitions have zero buffering pause
+    if (mode === "bilingual" && loadedTranslation === "en.sahih" && ayah.englishAudio) {
+      preloadAudioUrl(ayah.englishAudio);
     }
-    if (!isPlaying || token !== playToken) return;
+    const nextAyah = currentAyahs[playIndex + 1];
+    if (nextAyah) {
+      if (mode !== "english" && nextAyah.audio) preloadAudioUrl(nextAyah.audio);
+      if (mode === "english" && loadedTranslation === "en.sahih" && nextAyah.englishAudio) {
+        preloadAudioUrl(nextAyah.englishAudio);
+      }
+    }
+
+    if (mode !== "english") {
+      await playAudioUrl(ayah.audio);
+      if (!isPlaying || token !== playToken) return;
+    }
+
+    if (mode === "bilingual" || mode === "english") {
+      await playEnglishVoice(ayah);
+      if (!isPlaying || token !== playToken) return;
+    }
 
     playIndex += 1;
     if (getPlaybackFlow() === "perayah") {
@@ -242,25 +378,68 @@
       setNextEnabled(playIndex < currentAyahs.length);
       return;
     }
-    await wait(360);
+    await wait(180);
     if (!isPlaying || token !== playToken) return;
     playCurrentAyah(token);
   }
 
-  function playArabicAudio(ayah) {
+  function preloadAudioUrl(url) {
+    if (!url || audioPreloadCache.has(url)) return;
+    if (audioPreloadCache.size >= 4) {
+      const oldest = audioPreloadCache.keys().next().value;
+      audioPreloadCache.delete(oldest);
+    }
+    const a = new Audio();
+    a.preload = "auto";
+    a.src = url;
+    try { a.load(); } catch (_) {}
+    audioPreloadCache.set(url, a);
+  }
+
+  function playAudioUrl(url) {
     return new Promise((resolve) => {
-      if (!ayah.audio) return resolve();
+      if (!url) return resolve(false);
       if (audioEl) {
         audioEl.onended = null;
         audioEl.onerror = null;
         audioEl.pause();
         audioEl.src = "";
       }
-      audioEl = new Audio(ayah.audio);
-      audioEl.onended = resolve;
-      audioEl.onerror = resolve;
-      audioEl.play().catch(resolve);
+      const cached = audioPreloadCache.get(url);
+      if (cached) audioPreloadCache.delete(url);
+      const audio = cached || new Audio(url);
+      try { audio.currentTime = 0; } catch (_) {}
+      audioEl = audio;
+      audio.onended = () => resolve(true);
+      audio.onerror = () => resolve(false);
+      audio.play().catch(() => resolve(false));
     });
+  }
+
+  async function playEnglishVoice(ayah) {
+    // Only use Ibrahim Walk studio audio when Saheeh International is selected; otherwise use device voice
+    if (loadedTranslation === "en.sahih" && ayah.englishAudio) {
+      const ok = await playAudioUrl(ayah.englishAudio);
+      if (ok) return;
+    }
+    if (ayah.translation) {
+      await speakEnglish(ayah.translation);
+    }
+  }
+
+  function pickBestEnglishVoice() {
+    const voices = window.speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+    if (!voices.length) return null;
+    const preferred = [
+      /neural|natural|enhanced|premium/i,
+      /siri|google us english|google uk english/i,
+      /samantha|daniel|karen|moira|aria|jenny/i
+    ];
+    for (const rx of preferred) {
+      const hit = voices.find((v) => rx.test(v.name));
+      if (hit) return hit;
+    }
+    return voices.find((v) => v.default) || voices[0];
   }
 
   function speakEnglish(text) {
@@ -268,9 +447,9 @@
       if (!("speechSynthesis" in window) || !text) return resolve();
       window.speechSynthesis.cancel();
       const utt = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
-      if (voices[0]) utt.voice = voices[0];
-      utt.rate = 0.92;
+      const voice = pickBestEnglishVoice();
+      if (voice) utt.voice = voice;
+      utt.rate = 0.94;
       utt.onend = resolve;
       utt.onerror = resolve;
       window.speechSynthesis.speak(utt);
@@ -303,6 +482,7 @@
       chapter: Number(chapter),
       ayah: Number(ayahNumber),
       reciter: getSelectedReciter(),
+      translation: getSelectedTranslation(),
       mode: getVoiceMode(),
       flow: getPlaybackFlow(),
       savedAt: Date.now()
@@ -366,14 +546,21 @@
     global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
     const chSel = document.getElementById("quran-chapter");
     const recSel = document.getElementById("quran-reciter");
+    const trSel = document.getElementById("quran-translation");
     const modeSel = document.getElementById("quran-mode");
     const flowSel = document.getElementById("quran-flow");
     if (chSel) chSel.value = String(bm.chapter || 1);
-    if (recSel) recSel.value = bm.reciter || "ar.alafasy";
-    if (modeSel) modeSel.value = bm.mode || "arabic";
-    if (flowSel) flowSel.value = bm.flow || "auto";
+    if (recSel) recSel.value = bm.reciter || appState?.quran?.reciter || "ar.alafasy";
+    if (trSel) trSel.value = bm.translation || appState?.quran?.translation || "en.itani";
+    if (modeSel) modeSel.value = bm.mode || appState?.quran?.mode || "arabic";
+    if (flowSel) flowSel.value = bm.flow || appState?.quran?.flow || "auto-next";
+    syncVoiceModeLabels();
 
-    await loadChapter(bm.chapter || 1, bm.reciter || "ar.alafasy");
+    await loadChapter(
+      bm.chapter || 1,
+      recSel?.value || "ar.alafasy",
+      trSel?.value || "en.itani"
+    );
     playIndex = Math.max(0, (bm.ayah || 1) - 1);
     highlightAyah(playIndex);
   }
@@ -451,6 +638,9 @@
     appState = state;
     const chapterSelect = document.getElementById("quran-chapter");
     const reciterSelect = document.getElementById("quran-reciter");
+    const translationSelect = document.getElementById("quran-translation");
+    const modeSelect = document.getElementById("quran-mode");
+    const flowSelect = document.getElementById("quran-flow");
     const searchInput = document.getElementById("quran-surah-search");
 
     function populateSurahs(filter = "") {
@@ -479,24 +669,44 @@
       ).join("");
     }
 
-    // Hydrate from latest bookmark if present
-    const bm = getBookmarks()[0];
-    if (bm) {
-      if (chapterSelect) chapterSelect.value = String(bm.chapter || 1);
-      if (reciterSelect) reciterSelect.value = bm.reciter || "ar.alafasy";
-      const modeSel = document.getElementById("quran-mode");
-      const flowSel = document.getElementById("quran-flow");
-      if (modeSel) modeSel.value = bm.mode || "arabic";
-      if (flowSel) flowSel.value = bm.flow || "auto";
+    if (translationSelect && Array.isArray(global.DhikrFarmData.QURAN_TRANSLATIONS)) {
+      translationSelect.innerHTML = global.DhikrFarmData.QURAN_TRANSLATIONS.map(
+        (t) => `<option value="${t.id}">${t.name}</option>`
+      ).join("");
     }
+
+    // Hydrate saved preferences & latest bookmark if present
+    const bm = getBookmarks()[0];
+    if (chapterSelect && bm?.chapter) chapterSelect.value = String(bm.chapter);
+    if (reciterSelect) reciterSelect.value = appState?.quran?.reciter || bm?.reciter || "ar.alafasy";
+    if (translationSelect) translationSelect.value = appState?.quran?.translation || bm?.translation || "en.itani";
+    if (modeSelect) modeSelect.value = appState?.quran?.mode || bm?.mode || "arabic";
+    if (flowSelect) flowSelect.value = appState?.quran?.flow || bm?.flow || "auto-next";
+    syncVoiceModeLabels();
+    syncSurahNavButtons(getSelectedChapter());
 
     searchInput?.addEventListener("input", () => populateSurahs(searchInput.value));
     chapterSelect?.addEventListener("change", () => {
       playIndex = 0;
-      loadChapter(getSelectedChapter(), getSelectedReciter());
+      loadChapter(getSelectedChapter(), getSelectedReciter(), getSelectedTranslation());
     });
     reciterSelect?.addEventListener("change", () => {
-      loadChapter(getSelectedChapter(), getSelectedReciter());
+      saveQuranPrefs();
+      loadChapter(getSelectedChapter(), getSelectedReciter(), getSelectedTranslation());
+    });
+    translationSelect?.addEventListener("change", () => {
+      syncVoiceModeLabels();
+      saveQuranPrefs();
+      loadChapter(getSelectedChapter(), getSelectedReciter(), getSelectedTranslation());
+    });
+    modeSelect?.addEventListener("change", saveQuranPrefs);
+    flowSelect?.addEventListener("change", saveQuranPrefs);
+
+    document.getElementById("quran-prev-surah-btn")?.addEventListener("click", () => {
+      goToSurah((loadedChapter || getSelectedChapter()) - 1);
+    });
+    document.getElementById("quran-next-surah-btn")?.addEventListener("click", () => {
+      goToSurah((loadedChapter || getSelectedChapter()) + 1);
     });
 
     document.getElementById("quran-listen-btn")?.addEventListener("click", () => startListening(playIndex));
@@ -550,8 +760,9 @@
     renderBookmarkStatus();
     const ch = getSelectedChapter();
     const rec = getSelectedReciter();
-    if (loadedChapter !== ch || loadedReciter !== rec || !currentAyahs.length) {
-      loadChapter(ch, rec);
+    const tr = getSelectedTranslation();
+    if (loadedChapter !== ch || loadedReciter !== rec || loadedTranslation !== tr || !currentAyahs.length) {
+      loadChapter(ch, rec, tr);
     }
   }
 
