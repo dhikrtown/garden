@@ -356,8 +356,28 @@
               </select>
               <button class="sv-btn sv-btn-amber btn-with-icon" id="salah-alarm-test-btn" type="button">
                 <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">volume_up</span>
-                <span>Test Alarm</span>
+                <span>Test</span>
               </button>
+            </div>
+
+            <div class="salah-calendar-sub">
+              <div class="salah-cal-sub-label">Live Auto-Updating Phone Calendar (works even when app is closed)</div>
+              <div class="salah-cal-moved-banner hidden" id="salah-cal-moved-banner" role="status"></div>
+              <div class="salah-alarm-actions">
+                <button class="sv-btn sv-btn-green btn-with-icon" id="salah-sub-apple-btn" type="button">
+                  <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">calendar_month</span>
+                  <span>Apple / iOS</span>
+                </button>
+                <button class="sv-btn sv-btn-green btn-with-icon" id="salah-sub-google-btn" type="button">
+                  <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">event_repeat</span>
+                  <span>Google Calendar</span>
+                </button>
+                <button class="sv-btn sv-btn-muted btn-with-icon" id="salah-sub-copy-btn" type="button" title="Copy live webcal subscription link for Outlook or Samsung Calendar">
+                  <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">content_copy</span>
+                  <span>Copy Link</span>
+                </button>
+              </div>
+              <p class="setting-hint" id="salah-calendar-hint">Subscribes to a live feed for your current location — no manual downloads, past days clear automatically, and daily times update on their own.</p>
             </div>
           </div>
         </div>
@@ -414,6 +434,14 @@
               <option value="bilingual">Arabic + English (Device Voice)</option>
               <option value="english">English Only (Device Voice)</option>
             </select>
+            <div class="quran-voice-picker" id="quran-device-voice-wrap">
+              <select id="quran-device-voice" class="sv-input" aria-label="Choose device English voice">
+                <option value="">System Default Voice</option>
+              </select>
+              <button class="sv-btn sv-btn-muted quran-voice-test-btn" id="quran-test-voice-btn" type="button" title="Preview selected English voice" aria-label="Preview selected English voice">
+                <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">volume_up</span>
+              </button>
+            </div>
             <select id="quran-flow" class="sv-input" aria-label="Playback flow">
               <option value="auto-next">Auto Play + Next Surah</option>
               <option value="auto">Auto Play (This Surah)</option>

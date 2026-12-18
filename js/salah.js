@@ -3,10 +3,14 @@
   const PRAYERS = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
   const ALARM_PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
   const FALLBACK_COORDS = { latitude: 14.5995, longitude: 120.9842, label: "Manila, Philippines" };
+  // Live self-hosted Cloudflare Worker serving auto-updating Salah .ics feeds (auto-deletes finished prayers)
+  const CUSTOM_WEBCAL_ORIGIN = "https://dhikr-farm-salah-calendar.dhikrtown.workers.dev";
 
   let appState = null;
   let lastTimings = null;
   let lastLocationLabel = "Manila, Philippines";
+  let lastCoords = null;
+  let promptedMoveKey = null;
   let countdownTimer = null;
   let alarmCheckTimer = null;
   const firedAlarmKeys = new Set();
@@ -170,12 +174,23 @@
 
       lastTimings = timings;
       lastLocationLabel = labelText;
+      const meta = json?.data?.meta;
+      if (meta && typeof meta.latitude === "number" && typeof meta.longitude === "number") {
+        lastCoords = { latitude: meta.latitude, longitude: meta.longitude, label: labelText };
+      }
       const dateStr = json?.data?.date?.readable || "Today";
       const hijri = json?.data?.date?.hijri;
       const hijriStr = hijri ? `${hijri.day} ${hijri.month?.en || ""} ${hijri.year} AH` : "";
 
       if (state?.salah) {
-        state.salah.cached = { timings, label: labelText, dateStr, hijriStr };
+        state.salah.cached = {
+          timings,
+          label: labelText,
+          dateStr,
+          hijriStr,
+          lat: lastCoords?.latitude,
+          lng: lastCoords?.longitude
+        };
         global.DhikrFarmStore.saveState(state);
       }
 
@@ -183,6 +198,7 @@
         metaEl.textContent = `${labelText} • ${dateStr}${hijriStr ? ` • ${hijriStr}` : ""}`;
       }
       renderSalahCards(timings);
+      checkCalendarLocationMoved(lastCoords?.latitude, lastCoords?.longitude, labelText);
 
       clearInterval(countdownTimer);
       countdownTimer = setInterval(updateNextBanner, 30000);
@@ -219,6 +235,7 @@
       await fetchTimings(url, `${state.salah.city}, ${state.salah.country}`, state);
     } else {
       const coords = await getBrowserCoords();
+      lastCoords = coords;
       const url = new URL("https://api.aladhan.com/v1/timings");
       url.searchParams.set("latitude", String(coords.latitude));
       url.searchParams.set("longitude", String(coords.longitude));
@@ -307,7 +324,7 @@
     if (statusEl) {
       const activeList = ALARM_PRAYERS.filter((p) => cfg[p]);
       if (!cfg.enabled) {
-        statusEl.textContent = "Turn on for in-phone chime, vibration & alert at prayer times.";
+        statusEl.textContent = "In-app chimes ring while open; use Calendar Alerts below so your phone alerts you even when closed.";
       } else if (!activeList.length) {
         statusEl.textContent = "Select at least one prayer below.";
       } else {
@@ -315,8 +332,184 @@
           "Notification" in window && Notification.permission === "denied"
             ? " (Notifications blocked — in-app chime & vibration active)"
             : "";
-        statusEl.textContent = `Active for ${activeList.join(", ")}${cfg.offsetMins ? ` (${cfg.offsetMins}m early)` : ""}${permNote}`;
+        statusEl.textContent = `In-app alerts active for ${activeList.join(", ")}${cfg.offsetMins ? ` (${cfg.offsetMins}m early)` : ""}${permNote}`;
       }
+    }
+  }
+
+  const WEBCAL_EVENT_INDEX = { Fajr: 0, Dhuhr: 2, Asr: 3, Maghrib: 4, Isha: 5 };
+
+  async function resolveCurrentCoords() {
+    if (lastCoords && typeof lastCoords.latitude === "number" && typeof lastCoords.longitude === "number") {
+      return lastCoords;
+    }
+    const cached = appState?.salah?.cached;
+    if (cached && typeof cached.lat === "number" && typeof cached.lng === "number") {
+      lastCoords = { latitude: cached.lat, longitude: cached.lng, label: cached.label || lastLocationLabel };
+      return lastCoords;
+    }
+    // Match against known city presets if manual city is set
+    if (appState?.salah?.mode === "manual" && appState.salah.city) {
+      const target = appState.salah.city.trim().toLowerCase();
+      const preset = (global.DhikrFarmData?.POPULAR_CITIES || []).find(
+        (c) => c.city.toLowerCase() === target
+      );
+      if (preset) {
+        lastCoords = { latitude: preset.lat, longitude: preset.lng, label: `${preset.city}, ${preset.country}` };
+        return lastCoords;
+      }
+      // Refresh timingsByCity once to get exact meta.latitude / meta.longitude from AlAdhan
+      await loadSalah(appState, "manual");
+      if (lastCoords) return lastCoords;
+    }
+    const coords = await getBrowserCoords();
+    lastCoords = coords;
+    return coords;
+  }
+
+  async function buildLiveWebcalUrl() {
+    const cfg = getAlarmConfig();
+    const activePrayers = ALARM_PRAYERS.filter((p) => cfg[p]);
+    if (!activePrayers.length) return null;
+
+    const coords = await resolveCurrentCoords();
+    const method = appState?.salah?.method || 3;
+    const offset = Math.max(0, Number(cfg.offsetMins) || 0);
+    const label = coords.label || lastLocationLabel;
+
+    let httpsUrl;
+    if (CUSTOM_WEBCAL_ORIGIN) {
+      const origin = CUSTOM_WEBCAL_ORIGIN.replace(/\/+$/, "");
+      const params = new URLSearchParams({
+        lat: Number(coords.latitude).toFixed(4),
+        lng: Number(coords.longitude).toFixed(4),
+        method: String(method),
+        alarm: String(offset),
+        prayers: activePrayers.join(","),
+        label: label.split(",")[0].trim()
+      });
+      if (appState?.salah?.mode === "manual" && appState.salah.city && appState.salah.country) {
+        params.set("city", appState.salah.city);
+        params.set("country", appState.salah.country);
+      }
+      httpsUrl = `${origin}/salah.ics?${params.toString()}`;
+    } else {
+      const eventsParam = activePrayers.map((p) => WEBCAL_EVENT_INDEX[p]).join(",");
+      const params = new URLSearchParams({
+        latitude: Number(coords.latitude).toFixed(4),
+        longitude: Number(coords.longitude).toFixed(4),
+        method: String(method),
+        alarm: String(offset),
+        events: eventsParam
+      });
+      httpsUrl = `https://pray.ahmedelywa.com/api/prayer-times.ics?${params.toString()}`;
+    }
+
+    return {
+      webcal: httpsUrl.replace(/^https?:\/\//i, "webcal://"),
+      https: httpsUrl,
+      lat: coords.latitude,
+      lng: coords.longitude,
+      label,
+      prayers: activePrayers
+    };
+  }
+
+  function distanceKm(lat1, lng1, lat2, lng2) {
+    const toRad = (d) => (d * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function checkCalendarLocationMoved(lat, lng, currentLabel) {
+    const banner = document.getElementById("salah-cal-moved-banner");
+    const sub = appState?.salah?.calendarSub;
+    if (!sub || typeof sub.lat !== "number" || typeof sub.lng !== "number" || typeof lat !== "number" || typeof lng !== "number") {
+      if (banner) banner.classList.add("hidden");
+      return;
+    }
+
+    const km = distanceKm(sub.lat, sub.lng, lat, lng);
+    const moved = km >= 35;
+    if (!moved) {
+      if (banner) banner.classList.add("hidden");
+      return;
+    }
+
+    const fromName = (sub.label || "your previous city").split(",")[0];
+    const toName = (currentLabel || "your new location").split(",")[0];
+    const msg = `Location changed (${fromName} → ${toName}). Tap a calendar button below to subscribe to ${toName}'s times and remove the old calendar.`;
+    if (banner) {
+      banner.textContent = msg;
+      banner.classList.remove("hidden");
+    }
+
+    const moveKey = `${fromName}->${toName}`;
+    if (promptedMoveKey !== moveKey) {
+      promptedMoveKey = moveKey;
+      const toast = document.getElementById("toast");
+      if (toast) {
+        toast.textContent = `Location changed to ${toName} — open Salah Times to update your live calendar!`;
+        toast.classList.remove("hidden");
+        setTimeout(() => toast.classList.add("hidden"), 5000);
+      }
+    }
+  }
+
+  async function handleCalendarSubscribe(platform) {
+    const hint = document.getElementById("salah-calendar-hint");
+    const toast = document.getElementById("toast");
+    const showMsg = (msg) => {
+      if (hint) hint.textContent = msg;
+      if (toast) {
+        toast.textContent = msg;
+        toast.classList.remove("hidden");
+        setTimeout(() => toast.classList.add("hidden"), 4500);
+      }
+    };
+
+    try {
+      const feed = await buildLiveWebcalUrl();
+      if (!feed) {
+        showMsg("Select at least one prayer chip above before subscribing.");
+        return;
+      }
+      global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
+
+      if (appState?.salah) {
+        appState.salah.calendarSub = {
+          lat: Number(feed.lat),
+          lng: Number(feed.lng),
+          label: feed.label,
+          subscribedAt: Date.now()
+        };
+        global.DhikrFarmStore.saveState(appState);
+        checkCalendarLocationMoved(feed.lat, feed.lng, feed.label);
+      }
+
+      if (platform === "apple") {
+        window.location.href = feed.webcal;
+        showMsg(`Opening live Prayer Times subscription for ${feed.label} in Calendar! Tap Subscribe to keep daily times auto-updated.`);
+      } else if (platform === "google") {
+        const gcalUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feed.webcal)}`;
+        window.open(gcalUrl, "_blank", "noopener");
+        showMsg(`Opening Google Calendar subscription for ${feed.label} — tap Add to auto-sync daily times & clear past days.`);
+      } else {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(feed.webcal);
+          showMsg(`Live calendar link copied for ${feed.label}! Paste it in Apple, Google, Samsung, or Outlook -> Subscribe by URL.`);
+        } else {
+          window.prompt("Copy this live Salah calendar URL:", feed.webcal);
+        }
+      }
+    } catch (err) {
+      console.warn("Calendar subscription error:", err);
+      showMsg("Could not build the live calendar link right now. Please try again.");
     }
   }
 
@@ -369,6 +562,7 @@
         appState.salah.mode = "manual";
         appState.salah.city = picked.city;
         appState.salah.country = picked.country;
+        lastCoords = { latitude: picked.lat, longitude: picked.lng, label: `${picked.city}, ${picked.country}` };
         global.DhikrFarmStore.saveState(appState);
         global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
         loadSalah(appState, "manual");
@@ -386,6 +580,7 @@
         appState.salah.mode = "manual";
         appState.salah.city = city;
         appState.salah.country = country;
+        lastCoords = null;
         global.DhikrFarmStore.saveState(appState);
         global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
         loadSalah(appState, "manual");
@@ -396,6 +591,7 @@
       autoBtn.addEventListener("click", () => {
         if (!appState) return;
         appState.salah.mode = "auto";
+        lastCoords = null;
         global.DhikrFarmStore.saveState(appState);
         global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
         loadSalah(appState, "auto");
@@ -439,6 +635,18 @@
 
     document.getElementById("salah-alarm-test-btn")?.addEventListener("click", () => {
       firePrayerAlarm("Prayer", "", true);
+    });
+
+    document.getElementById("salah-sub-apple-btn")?.addEventListener("click", () => {
+      handleCalendarSubscribe("apple");
+    });
+
+    document.getElementById("salah-sub-google-btn")?.addEventListener("click", () => {
+      handleCalendarSubscribe("google");
+    });
+
+    document.getElementById("salah-sub-copy-btn")?.addEventListener("click", () => {
+      handleCalendarSubscribe("copy");
     });
   }
 

@@ -57,6 +57,7 @@
         bookmarks: [],
         reciter: "ar.alafasy",
         translation: "en.itani",
+        deviceVoice: "",
         mode: "arabic",
         flow: "auto-next"
       }

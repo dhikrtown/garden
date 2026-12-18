@@ -1,5 +1,5 @@
 /* Dhikr Farm — Offline-First PWA Service Worker */
-const SHELL_CACHE = "dhikr-farm-shell-v21";
+const SHELL_CACHE = "dhikr-farm-shell-v26";
 const RUNTIME_CACHE = "dhikr-farm-runtime-v1";
 const MAX_RUNTIME_ENTRIES = 60;
 

@@ -42,6 +42,7 @@
   let currentAyahs = [];
   let audioEl = null;
   const audioPreloadCache = new Map();
+  let activeUtterance = null;
   let isPlaying = false;
   let playIndex = 0;
   let playToken = 0;
@@ -57,12 +58,64 @@
 
   function syncVoiceModeLabels() {
     const modeSel = document.getElementById("quran-mode");
-    if (!modeSel) return;
-    const label = isSaheehSelected() ? "Ibrahim Walk" : "Device Voice";
-    const biOpt = modeSel.querySelector('option[value="bilingual"]');
-    const enOpt = modeSel.querySelector('option[value="english"]');
-    if (biOpt) biOpt.textContent = `Arabic + English (${label})`;
-    if (enOpt) enOpt.textContent = `English Only (${label})`;
+    const saheeh = isSaheehSelected();
+    if (modeSel) {
+      const label = saheeh ? "Ibrahim Walk" : "Device Voice";
+      const biOpt = modeSel.querySelector('option[value="bilingual"]');
+      const enOpt = modeSel.querySelector('option[value="english"]');
+      if (biOpt) biOpt.textContent = `Arabic + English (${label})`;
+      if (enOpt) enOpt.textContent = `English Only (${label})`;
+    }
+    const voiceWrap = document.getElementById("quran-device-voice-wrap");
+    if (voiceWrap) {
+      voiceWrap.classList.toggle("hidden", saheeh);
+    }
+  }
+
+  function getSelectedDeviceVoiceId() {
+    return document.getElementById("quran-device-voice")?.value || "";
+  }
+
+  function getSortedEnglishVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    const all = window.speechSynthesis.getVoices() || [];
+    const en = all.filter((v) => /^en(?:[-_]|$)/i.test(v.lang || ""));
+    const seen = new Set();
+    const unique = [];
+    for (const v of en) {
+      const id = v.voiceURI || v.name;
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      unique.push(v);
+    }
+    const score = (v) => {
+      const n = v.name || "";
+      if (/enhanced|premium|natural|neural/i.test(n)) return 0;
+      if (/siri|google/i.test(n)) return 1;
+      if (v.default) return 2;
+      return 3;
+    };
+    unique.sort((a, b) => score(a) - score(b) || (a.name || "").localeCompare(b.name || ""));
+    return unique;
+  }
+
+  function populateDeviceVoices() {
+    const sel = document.getElementById("quran-device-voice");
+    if (!sel) return;
+    const savedId = appState?.quran?.deviceVoice || sel.value || "";
+    const voices = getSortedEnglishVoices();
+    const opts = [`<option value="">System Default Voice</option>`];
+    for (const v of voices) {
+      const id = v.voiceURI || v.name;
+      const langTag = v.lang ? ` (${v.lang})` : "";
+      opts.push(`<option value="${escapeHtml(id)}">${escapeHtml(v.name)}${escapeHtml(langTag)}</option>`);
+    }
+    sel.innerHTML = opts.join("");
+    if (savedId && Array.from(sel.options).some((o) => o.value === savedId)) {
+      sel.value = savedId;
+    } else {
+      sel.value = "";
+    }
   }
 
   function escapeHtml(str) {
@@ -103,6 +156,7 @@
     if (!appState) return;
     appState.quran.reciter = getSelectedReciter();
     appState.quran.translation = getSelectedTranslation();
+    appState.quran.deviceVoice = getSelectedDeviceVoiceId();
     appState.quran.mode = getVoiceMode();
     appState.quran.flow = getPlaybackFlow();
     global.DhikrFarmStore.saveState(appState);
@@ -309,6 +363,7 @@
     }
     audioPreloadCache.clear();
     if ("speechSynthesis" in window) {
+      activeUtterance = null;
       window.speechSynthesis.cancel();
     }
     setNextEnabled(false);
@@ -427,32 +482,54 @@
     }
   }
 
-  function pickBestEnglishVoice() {
-    const voices = window.speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
-    if (!voices.length) return null;
-    const preferred = [
-      /neural|natural|enhanced|premium/i,
-      /siri|google us english|google uk english/i,
-      /samantha|daniel|karen|moira|aria|jenny/i
-    ];
-    for (const rx of preferred) {
-      const hit = voices.find((v) => rx.test(v.name));
-      if (hit) return hit;
-    }
-    return voices.find((v) => v.default) || voices[0];
+  function resolveChosenEnglishVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const chosenId = getSelectedDeviceVoiceId() || appState?.quran?.deviceVoice || "";
+    if (!chosenId) return null; // Keep unset so browser/OS respects phone's System Default voice!
+    const voices = window.speechSynthesis.getVoices() || [];
+    return (
+      voices.find((v) => v.voiceURI === chosenId) ||
+      voices.find((v) => v.name === chosenId) ||
+      null
+    );
   }
 
   function speakEnglish(text) {
     return new Promise((resolve) => {
       if (!("speechSynthesis" in window) || !text) return resolve();
-      window.speechSynthesis.cancel();
-      const utt = new SpeechSynthesisUtterance(text);
-      const voice = pickBestEnglishVoice();
-      if (voice) utt.voice = voice;
-      utt.rate = 0.94;
-      utt.onend = resolve;
-      utt.onerror = resolve;
-      window.speechSynthesis.speak(utt);
+      const synth = window.speechSynthesis;
+      const runSpeak = () => {
+        const utt = new SpeechSynthesisUtterance(text);
+        const voice = resolveChosenEnglishVoice();
+        if (voice) {
+          utt.voice = voice;
+          utt.lang = voice.lang || "en-US";
+        } else {
+          // Do NOT force utt.voice so iOS/Android/desktop use the user's OS default voice setting
+          utt.lang = /^en/i.test(navigator.language || "") ? navigator.language : "en-US";
+        }
+        utt.rate = 0.94;
+        activeUtterance = utt;
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          if (activeUtterance === utt) activeUtterance = null;
+          resolve();
+        };
+        utt.onend = finish;
+        utt.onerror = finish;
+        try { synth.resume(); } catch (_) {}
+        synth.speak(utt);
+      };
+
+      // On iOS Safari, calling cancel() immediately before speak() can drop the utterance unless given a brief tick
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        setTimeout(runSpeak, 50);
+      } else {
+        runSpeak();
+      }
     });
   }
 
@@ -639,6 +716,7 @@
     const chapterSelect = document.getElementById("quran-chapter");
     const reciterSelect = document.getElementById("quran-reciter");
     const translationSelect = document.getElementById("quran-translation");
+    const deviceVoiceSelect = document.getElementById("quran-device-voice");
     const modeSelect = document.getElementById("quran-mode");
     const flowSelect = document.getElementById("quran-flow");
     const searchInput = document.getElementById("quran-surah-search");
@@ -682,6 +760,13 @@
     if (translationSelect) translationSelect.value = appState?.quran?.translation || bm?.translation || "en.itani";
     if (modeSelect) modeSelect.value = appState?.quran?.mode || bm?.mode || "arabic";
     if (flowSelect) flowSelect.value = appState?.quran?.flow || bm?.flow || "auto-next";
+    populateDeviceVoices();
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = populateDeviceVoices;
+      window.speechSynthesis.addEventListener?.("voiceschanged", populateDeviceVoices);
+      setTimeout(populateDeviceVoices, 200);
+      setTimeout(populateDeviceVoices, 800);
+    }
     syncVoiceModeLabels();
     syncSurahNavButtons(getSelectedChapter());
 
@@ -696,8 +781,14 @@
     });
     translationSelect?.addEventListener("change", () => {
       syncVoiceModeLabels();
+      populateDeviceVoices();
       saveQuranPrefs();
       loadChapter(getSelectedChapter(), getSelectedReciter(), getSelectedTranslation());
+    });
+    deviceVoiceSelect?.addEventListener("change", saveQuranPrefs);
+    document.getElementById("quran-test-voice-btn")?.addEventListener("click", () => {
+      stopListening(false);
+      speakEnglish("In the name of God, the Gracious, the Merciful.");
     });
     modeSelect?.addEventListener("change", saveQuranPrefs);
     flowSelect?.addEventListener("change", saveQuranPrefs);
@@ -735,6 +826,9 @@
     optsToggle?.addEventListener("click", () => {
       optsPanel?.classList.toggle("is-collapsed");
       syncOptionsBtn();
+      if (!optsPanel?.classList.contains("is-collapsed")) {
+        populateDeviceVoices();
+      }
     });
 
     // Tapping the active Surah name in the header also opens/closes options for quick Surah switching
@@ -743,6 +837,8 @@
       syncOptionsBtn();
     });
 
+    populateDeviceVoices();
+    syncVoiceModeLabels();
     renderBookmarkStatus();
   }
 
@@ -757,6 +853,8 @@
         optsToggle.innerHTML = `<span class="material-symbols-rounded mi mi-btn" aria-hidden="true">tune</span><span>Options</span><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">expand_more</span>`;
       }
     }
+    populateDeviceVoices();
+    syncVoiceModeLabels();
     renderBookmarkStatus();
     const ch = getSelectedChapter();
     const rec = getSelectedReciter();
@@ -768,6 +866,8 @@
 
   function setState(state) {
     appState = state;
+    populateDeviceVoices();
+    syncVoiceModeLabels();
     renderBookmarkStatus();
   }
 

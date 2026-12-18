@@ -1235,6 +1235,31 @@ button:disabled {
   gap: 8px;
 }
 
+.salah-calendar-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 2px dashed rgba(122, 68, 32, 0.25);
+}
+
+.salah-cal-sub-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--wood-dark);
+}
+
+.salah-cal-moved-banner {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fff2b8;
+  border: 2px solid #c98612;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #5b3105;
+}
+
 /* ============ QURAN READER (BUTTON-FIRST + COLLAPSIBLE OPTIONS + ENGLISH/TRANSLIT PRIORITY) ============ */
 .quran-head-compact {
   padding: 10px 16px;
@@ -1291,6 +1316,26 @@ button:disabled {
 
 .quran-clear-bm-span {
   grid-column: 1 / -1;
+}
+
+.quran-voice-picker {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+.quran-voice-picker select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.quran-voice-test-btn {
+  flex-shrink: 0;
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .quran-surah-footer {
@@ -1937,7 +1982,8 @@ button:disabled {
   .hide-xs { display: none; }
   .sv-slot { padding: 7px 11px; font-size: 1.15rem; }
   .quran-toolbar { grid-template-columns: 1fr 1fr; }
-  .quran-search { grid-column: 1 / -1; }
+  .quran-search,
+  .quran-voice-picker { grid-column: 1 / -1; }
   .salah-grid { grid-template-columns: repeat(2, 1fr); }
   .salah-manual-form { grid-template-columns: 1fr; }
   .log-summary-grid { grid-template-columns: repeat(2, 1fr); }
