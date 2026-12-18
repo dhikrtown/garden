@@ -443,7 +443,7 @@
 
     const fromName = (sub.label || "your previous city").split(",")[0];
     const toName = (currentLabel || "your new location").split(",")[0];
-    const msg = `Location changed (${fromName} → ${toName}). Tap a calendar button below to subscribe to ${toName}'s times and remove the old calendar.`;
+    const msg = `Location changed (${fromName} → ${toName}). Tap "Add Live Salah to Calendar" below to update to ${toName}'s times and remove the old calendar.`;
     if (banner) {
       banner.textContent = msg;
       banner.classList.remove("hidden");
@@ -461,7 +461,15 @@
     }
   }
 
-  async function handleCalendarSubscribe(platform) {
+  function isAppleDevice() {
+    const ua = navigator.userAgent || "";
+    return (
+      /iPad|iPhone|iPod|Macintosh|Mac OS X/i.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+    );
+  }
+
+  async function handleCalendarSubscribe() {
     const hint = document.getElementById("salah-calendar-hint");
     const toast = document.getElementById("toast");
     const showMsg = (msg) => {
@@ -492,20 +500,19 @@
         checkCalendarLocationMoved(feed.lat, feed.lng, feed.label);
       }
 
-      if (platform === "apple") {
-        window.location.href = feed.webcal;
-        showMsg(`Opening live Prayer Times subscription for ${feed.label} in Calendar! Tap Subscribe to keep daily times auto-updated.`);
-      } else if (platform === "google") {
-        const gcalUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feed.webcal)}`;
-        window.open(gcalUrl, "_blank", "noopener");
-        showMsg(`Opening Google Calendar subscription for ${feed.label} — tap Add to auto-sync daily times & clear past days.`);
+      if (isAppleDevice()) {
+        // iPhone / iPad / Mac: open native Apple Calendar Subscribe prompt via webcal://
+        const a = document.createElement("a");
+        a.href = feed.webcal;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showMsg(`Opening Apple Calendar for ${feed.label} — tap Subscribe, then check "Salah Times (${feed.label.split(",")[0]})" in Calendar.`);
       } else {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(feed.webcal);
-          showMsg(`Live calendar link copied for ${feed.label}! Paste it in Apple, Google, Samsung, or Outlook -> Subscribe by URL.`);
-        } else {
-          window.prompt("Copy this live Salah calendar URL:", feed.webcal);
-        }
+        // Android / Windows / other: open Google Calendar live subscription via https://
+        const gcalUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feed.https)}`;
+        window.open(gcalUrl, "_blank", "noopener");
+        showMsg(`Opening Google Calendar for ${feed.label} — tap Add to sync daily times automatically.`);
       }
     } catch (err) {
       console.warn("Calendar subscription error:", err);
@@ -637,16 +644,8 @@
       firePrayerAlarm("Prayer", "", true);
     });
 
-    document.getElementById("salah-sub-apple-btn")?.addEventListener("click", () => {
-      handleCalendarSubscribe("apple");
-    });
-
-    document.getElementById("salah-sub-google-btn")?.addEventListener("click", () => {
-      handleCalendarSubscribe("google");
-    });
-
-    document.getElementById("salah-sub-copy-btn")?.addEventListener("click", () => {
-      handleCalendarSubscribe("copy");
+    document.getElementById("salah-sub-calendar-btn")?.addEventListener("click", () => {
+      handleCalendarSubscribe();
     });
   }
 
