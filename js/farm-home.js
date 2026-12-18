@@ -875,19 +875,6 @@
         skyExt.addColorStop(1, pal.bot);
         ctx.fillStyle = skyExt;
         ctx.fillRect(0, 0, this.width, m.y + 34);
-
-        if (theme === "night") {
-          for (let i = 0; i < 18; i++) {
-            const sx = ((i * 73.1 + 19) % 100) / 100 * this.width;
-            const sy = ((i * 41.7 + 11) % 88) / 100 * m.y;
-            const tw = 0.35 + 0.65 * Math.pow(Math.sin(this.time * (1.2 + (i % 4) * 0.4) + i * 2.1), 2);
-            ctx.fillStyle = `rgba(235, 245, 255, ${(tw * 0.8).toFixed(2)})`;
-            const r = i % 3 === 0 ? 1.5 : 1.0;
-            ctx.beginPath();
-            ctx.arc(sx, sy, r, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
       }
       if (this.width > m.w + 2) {
         const bgGrad = ctx.createLinearGradient(0, 0, 0, this.height);
@@ -1316,17 +1303,87 @@
       ctx.clip();
 
       if (theme === "night") {
-        // Gentle twinkling stars across the ENTIRE visible night sky (both desktop sky band & tall mobile sky!)
-        for (let i = 0; i < 24; i++) {
-          const sx = m.x + ((i * 37.3 + 9) % 94) / 100 * m.w;
-          const sy = Math.max(6, ((i * 53.7 + 13) % 86) / 100 * (horizonY - 8));
-          const tw = 0.28 + 0.72 * Math.pow(Math.sin(t * (1.1 + (i % 4) * 0.35) + i * 1.9), 2);
-          const sr = i % 4 === 0 ? 1.55 : 1.05;
-          ctx.fillStyle = `rgba(235, 245, 255, ${(tw * 0.78).toFixed(2)})`;
+        // Helper to paint crisp, illustrated 4-point storybook stars with a soft luminous core
+        const drawStarShape = (sx, sy, outerR, alpha, warm = false) => {
+          const innerR = outerR * 0.20;
+          const glowR = outerR * 2.0;
+          const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, glowR);
+          glow.addColorStop(0, warm ? `rgba(255, 245, 210, ${(alpha * 0.48).toFixed(3)})` : `rgba(220, 238, 255, ${(alpha * 0.48).toFixed(3)})`);
+          glow.addColorStop(1, "rgba(180, 215, 255, 0)");
+          ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
           ctx.fill();
-        }
+
+          ctx.fillStyle = warm
+            ? `rgba(255, 249, 226, ${alpha.toFixed(3)})`
+            : `rgba(242, 248, 255, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const ang = (k * Math.PI) / 4;
+            const r = k % 2 === 0 ? outerR : innerR;
+            const px = sx + Math.cos(ang) * r;
+            const py = sy + Math.sin(ang) * r;
+            if (k === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        };
+
+        // Usable sky band (stays cleanly below top HUD safe area on tall phones and well above sea horizon)
+        const starTop = skyH > 110 ? Math.min(48, skyH * 0.22) : 6;
+        const starSpan = Math.max(16, horizonY - 18 - starTop);
+
+        // Delicate 5-star Cassiopeia constellation on the left night sky (opposite the crescent moon)
+        const constellationPts = [
+          { fx: 0.13, fy: 0.30, r: 4.2, warm: false },
+          { fx: 0.21, fy: 0.62, r: 5.0, warm: true },
+          { fx: 0.30, fy: 0.38, r: 3.8, warm: false },
+          { fx: 0.39, fy: 0.64, r: 4.6, warm: false },
+          { fx: 0.47, fy: 0.28, r: 4.0, warm: true }
+        ].map((p) => ({
+          x: m.x + p.fx * m.w,
+          y: starTop + p.fy * starSpan,
+          r: p.r * (skyH > 95 ? 1.0 : 0.78),
+          warm: p.warm
+        }));
+
+        // Whisper-thin celestial lines connecting the constellation
+        ctx.save();
+        const lineAlpha = 0.17 + 0.05 * Math.sin(t * 0.8);
+        ctx.strokeStyle = `rgba(204, 228, 255, ${lineAlpha.toFixed(3)})`;
+        ctx.lineWidth = 0.85;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        constellationPts.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw the 5 constellation stars with calm independent twinkle
+        constellationPts.forEach((p, i) => {
+          const tw = 0.58 + 0.42 * Math.pow(Math.sin(t * (0.95 + i * 0.17) + i * 1.4), 2);
+          drawStarShape(p.x, p.y, p.r * (0.92 + tw * 0.16), tw * 0.94, p.warm);
+        });
+
+        // A few sparse companion storybook stars (minimal, serene night sky — not cluttered!)
+        const accentStars = [
+          { fx: 0.57, fy: 0.22, r: 3.6, warm: false },
+          { fx: 0.80, fy: 0.22, r: 4.4, warm: true },
+          { fx: 0.89, fy: 0.50, r: 3.3, warm: false },
+          { fx: 0.93, fy: 0.24, r: 2.8, warm: false },
+          { fx: 0.06, fy: 0.52, r: 3.0, warm: false }
+        ];
+        accentStars.forEach((s, i) => {
+          const sx = m.x + s.fx * m.w;
+          const sy = starTop + s.fy * starSpan;
+          const scale = skyH > 95 ? 1.0 : 0.78;
+          const tw = 0.42 + 0.58 * Math.pow(Math.sin(t * (1.1 + i * 0.21) + i * 2.3 + 0.8), 2);
+          drawStarShape(sx, sy, s.r * scale * (0.9 + tw * 0.18), tw * 0.86, s.warm);
+        });
 
         const moonImg = global.DhikrAssets.getImage("crescent_moon");
         const moonSize = Math.max(28, Math.min(62, Math.min(skyH * 0.64, m.w * 0.135)));
