@@ -864,6 +864,15 @@
       };
       const pal = skyPalettes[theme] || skyPalettes.day;
 
+      // Keep html/body background & browser theme-color synced to the active sky so iOS/Android status bars & overscroll blend seamlessly
+      if (this._lastSkyChrome !== pal.top) {
+        this._lastSkyChrome = pal.top;
+        document.documentElement.style.backgroundColor = pal.top;
+        document.body.style.backgroundColor = pal.top;
+        const metaTheme = document.getElementById("meta-theme-color");
+        if (metaTheme) metaTheme.setAttribute("content", pal.top);
+      }
+
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
 
@@ -1331,8 +1340,8 @@
           ctx.fill();
         };
 
-        // Usable sky band (stays cleanly below top HUD safe area on tall phones and well above sea horizon)
-        const starTop = skyH > 110 ? Math.min(48, skyH * 0.22) : 6;
+        // Usable sky band (clears iPhone Dynamic Island / top HUD pills on tall phones and stays well above sea horizon)
+        const starTop = skyH > 120 ? Math.max(66, skyH * 0.30) : skyH > 95 ? Math.max(46, skyH * 0.24) : 6;
         const starSpan = Math.max(16, horizonY - 18 - starTop);
 
         // Delicate 5-star Cassiopeia constellation on the left night sky (opposite the crescent moon)

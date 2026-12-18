@@ -14,6 +14,12 @@
     return ctx;
   }
 
+  function isIosDevice() {
+    if (typeof navigator === "undefined") return false;
+    const ua = navigator.userAgent || "";
+    return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
   function ensureIosHapticSwitch() {
     if (iosSwitchLabel || typeof document === "undefined" || !document.body) return iosSwitchLabel;
     const id = "dhikr-ios-haptic-switch";
@@ -23,15 +29,27 @@
     input.setAttribute("switch", "");
     input.setAttribute("aria-hidden", "true");
     input.tabIndex = -1;
-    input.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;";
+    // Must stay inside the rendered viewport (not off-screen -9999px or display:none) for iOS 17.4+ WebKit Taptic Engine
+    input.style.cssText =
+      "position:fixed;top:0;left:0;width:1px;height:1px;margin:0;padding:0;opacity:0.001;pointer-events:none;z-index:-1;";
     const label = document.createElement("label");
     label.htmlFor = id;
     label.setAttribute("aria-hidden", "true");
-    label.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;";
+    label.style.cssText =
+      "position:fixed;top:0;left:0;width:1px;height:1px;margin:0;padding:0;opacity:0.001;pointer-events:none;z-index:-1;";
     document.body.appendChild(input);
     document.body.appendChild(label);
     iosSwitchLabel = label;
     return iosSwitchLabel;
+  }
+
+  // Eagerly mount the hidden iOS switch on load so WebKit lays it out BEFORE the very first user tap
+  if (typeof document !== "undefined" && isIosDevice()) {
+    if (document.body) {
+      ensureIosHapticSwitch();
+    } else {
+      document.addEventListener("DOMContentLoaded", ensureIosHapticSwitch, { once: true });
+    }
   }
 
   function haptic(kind = "tap", enabled = true) {
@@ -47,9 +65,8 @@
         navigator.vibrate(patterns[kind] || 12);
         return;
       }
-      // iOS Safari 17.4+ native Taptic Engine trigger via hidden switch control during user gesture
-      const isTouch = /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
-      if (isTouch) {
+      // iOS 17.4+ Safari / WebKit native Taptic Engine trigger via rendered <input switch> inside a user gesture
+      if (isIosDevice()) {
         const lbl = ensureIosHapticSwitch();
         if (lbl) lbl.click();
       }
