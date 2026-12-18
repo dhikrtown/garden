@@ -994,8 +994,15 @@
       // 7. Fantasy Parchment Scroll Ribbons:
       // - On Mobile/Touch (no hover): automatically show Salah Times, Plant Dhikr & Quran (+ About when tapped!)
       // - On Desktop (hover pointer): clean estate when idle, smoothly unfurl scroll on hover/highlight/click!
+      const topbarEl = document.querySelector(".sv-topbar");
+      const topbarBottom = topbarEl ? topbarEl.getBoundingClientRect().bottom : 52;
+      const mosqueAboveY = m.y + m.h * 0.016;
+      // If the top HUD bar would crowd or cover "Salah Times" above the Mosque (e.g. Android / shorter phones),
+      // place "Salah Times" cleanly right below the Mosque steps instead so it's 100% unobstructed!
+      const mosqueLabelNy = mosqueAboveY - 18 < topbarBottom + 10 ? 0.236 : 0.016;
+
       const scrollConfigs = {
-        farmhouse: { nx: 0.192, ny: 0.016, label: "Salah Times" },
+        farmhouse: { nx: 0.192, ny: mosqueLabelNy, label: "Salah Times" },
         about:     { nx: 0.822, ny: 0.282, label: "About" },
         quran:     { nx: 0.822, ny: 0.604, label: "Quran" },
         field:     { nx: 0.163, ny: 0.528, label: "Plant Dhikr" }
@@ -1396,7 +1403,7 @@
 
         const moonImg = global.DhikrAssets.getImage("crescent_moon");
         const moonSize = Math.max(28, Math.min(62, Math.min(skyH * 0.64, m.w * 0.135)));
-        const mx = m.x + m.w * 0.68;
+        const mx = m.x + m.w * (skyH < 105 ? 0.54 : 0.68);
         const my = Math.max(moonSize * 0.54 + 4, horizonY - skyH * 0.52);
 
         // Soft luminous silver-blue lunar halo
@@ -1983,10 +1990,12 @@
       const curlW = Math.round(9 * s);
       const curlDip = Math.round(4.5 * s);
 
-      // Viewport clamping so curled scroll banner never clips on narrow phones
+      // Viewport clamping so curled scroll banner never clips on narrow phones or hides under top HUD bar
+      const topbarEl = document.querySelector(".sv-topbar");
+      const topbarBottom = topbarEl ? topbarEl.getBoundingClientRect().bottom : 52;
       const margin = 12 + curlW;
       x = Math.max(margin + bw / 2, Math.min(this.width - margin - bw / 2, x));
-      y = Math.max(24 + bh / 2, y + lift);
+      y = Math.max(topbarBottom + bh / 2 + 8, y + lift);
 
       ctx.translate(x, y);
 
