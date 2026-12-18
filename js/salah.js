@@ -3,8 +3,10 @@
   const PRAYERS = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
   const ALARM_PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
   const FALLBACK_COORDS = { latitude: 14.5995, longitude: 120.9842, label: "Manila, Philippines" };
-  // Live self-hosted Cloudflare Worker serving auto-updating Salah .ics feeds (auto-deletes finished prayers)
+  // Live self-hosted Cloudflare Worker serving auto-updating Salah .ics feeds + Free Web Push
   const CUSTOM_WEBCAL_ORIGIN = "https://dhikr-farm-salah-calendar.dhikrtown.workers.dev";
+  // Public VAPID key (safe & designed to be public; pre-filled so iOS pushManager.subscribe() runs synchronously inside the tap gesture!)
+  const DEFAULT_VAPID_PUBLIC_KEY = "BLzDFBM3vg7n2sgP31qJC4XLN62SBtl7Vj2Dk1XT54rKGFzvYhF7t_5YTSxSZ5ZEqpDNB-vM9gppozh5pqv5KxU";
 
   let appState = null;
   let lastTimings = null;
@@ -13,6 +15,8 @@
   let promptedMoveKey = null;
   let countdownTimer = null;
   let alarmCheckTimer = null;
+  let cachedVapidPublicKey = null;
+  let pushSyncState = "idle"; // idle | syncing | active | ios-needs-install | unsupported | denied | error
   const firedAlarmKeys = new Set();
 
   function cleanTimeStr(raw) {
@@ -203,6 +207,10 @@
       clearInterval(countdownTimer);
       countdownTimer = setInterval(updateNextBanner, 30000);
       startAlarmScheduler();
+      // Keep background Web Push location in sync automatically when alarms are enabled
+      if (getAlarmConfig().enabled) {
+        syncWebPushSubscription(false).catch(() => {});
+      }
     } catch (err) {
       console.warn("Salah fetch failed:", err);
       const cached = state?.salah?.cached;
@@ -265,7 +273,8 @@
       ? `Alarms are active for ${lastLocationLabel}. May Allah bless your prayers.`
       : `${prayerName} (${timeLabel}) — ${lastLocationLabel}. Come to prayer and remembrance.`;
 
-    if ("Notification" in window && Notification.permission === "granted") {
+    // Avoid duplicate local Notification when background Web Push is already handling OS alerts
+    if (!isTest && pushSyncState !== "active" && "Notification" in window && Notification.permission === "granted") {
       try {
         new Notification(title, { body, icon: "assets/icons/icon-192.png" });
       } catch (_) {}
@@ -324,16 +333,205 @@
     if (statusEl) {
       const activeList = ALARM_PRAYERS.filter((p) => cfg[p]);
       if (!cfg.enabled) {
-        statusEl.textContent = "In-app chimes ring while open; use Calendar Alerts below so your phone alerts you even when closed.";
+        statusEl.textContent = "Turn on for background prayer push alerts (works even when the app is closed!).";
       } else if (!activeList.length) {
         statusEl.textContent = "Select at least one prayer below.";
       } else {
-        const permNote =
-          "Notification" in window && Notification.permission === "denied"
-            ? " (Notifications blocked — in-app chime & vibration active)"
-            : "";
-        statusEl.textContent = `In-app alerts active for ${activeList.join(", ")}${cfg.offsetMins ? ` (${cfg.offsetMins}m early)` : ""}${permNote}`;
+        const earlyTxt = cfg.offsetMins ? ` (${cfg.offsetMins}m early)` : "";
+        if (pushSyncState === "syncing") {
+          statusEl.textContent = `Connecting background push alerts for ${activeList.join(", ")}...`;
+        } else if (pushSyncState === "active") {
+          statusEl.textContent = `Background push active for ${activeList.join(", ")}${earlyTxt} — alerts ring even when closed!`;
+        } else if (pushSyncState === "ios-needs-install") {
+          statusEl.textContent = `In-app alerts on for ${activeList.join(", ")}. On iPhone, tap Share → Add to Home Screen for alerts when closed.`;
+        } else if (pushSyncState === "denied" || ("Notification" in window && Notification.permission === "denied")) {
+          statusEl.textContent = `Notifications blocked in phone settings — enable them for background alerts (in-app chime active).`;
+        } else if (pushSyncState === "brave-blocked") {
+          statusEl.textContent = `Brave blocked background push — enable "Use Google services for push messaging" in Brave Settings (or use Calendar below).`;
+        } else if (pushSyncState === "unsupported") {
+          statusEl.textContent = `In-app alerts active for ${activeList.join(", ")}${earlyTxt} (browser doesn't support background push — use Calendar below).`;
+        } else if (pushSyncState === "error") {
+          statusEl.textContent = `In-app alerts active for ${activeList.join(", ")}${earlyTxt} (reconnect online to sync background push).`;
+        } else {
+          statusEl.textContent = `Active for ${activeList.join(", ")}${earlyTxt}`;
+        }
       }
+    }
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = atob(base64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function isStandalonePwa() {
+    return (
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true
+    );
+  }
+
+  async function getVapidPublicKey() {
+    if (cachedVapidPublicKey) return cachedVapidPublicKey;
+    if (DEFAULT_VAPID_PUBLIC_KEY) {
+      cachedVapidPublicKey = DEFAULT_VAPID_PUBLIC_KEY;
+      return cachedVapidPublicKey;
+    }
+    const origin = CUSTOM_WEBCAL_ORIGIN.replace(/\/+$/, "");
+    const res = await fetch(`${origin}/push/vapid-public-key`);
+    if (!res.ok) throw new Error(`VAPID HTTP ${res.status}`);
+    const json = await res.json();
+    if (!json?.publicKey) throw new Error("Missing VAPID key");
+    cachedVapidPublicKey = json.publicKey;
+    return cachedVapidPublicKey;
+  }
+
+  async function getExistingPushSubscription() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      return await reg.pushManager.getSubscription();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function syncWebPushSubscription(requestPerm = false) {
+    const cfg = getAlarmConfig();
+    const activePrayers = ALARM_PRAYERS.filter((p) => cfg[p]);
+    if (!cfg.enabled || !activePrayers.length) {
+      await unsubscribeWebPush();
+      return null;
+    }
+
+    const ua = navigator.userAgent || "";
+    const isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (isIos && !isStandalonePwa()) {
+      pushSyncState = "ios-needs-install";
+      syncAlarmUI();
+      return null;
+    }
+
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      pushSyncState = "unsupported";
+      syncAlarmUI();
+      return null;
+    }
+
+    if (Notification.permission === "denied") {
+      pushSyncState = "denied";
+      syncAlarmUI();
+      return null;
+    }
+
+    if (Notification.permission === "default") {
+      if (!requestPerm) return null;
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        pushSyncState = "denied";
+        syncAlarmUI();
+        return null;
+      }
+    }
+
+    pushSyncState = "syncing";
+    syncAlarmUI();
+
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const pubKey = await getVapidPublicKey();
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(pubKey)
+        });
+      }
+
+      const coords = await resolveCurrentCoords();
+      const origin = CUSTOM_WEBCAL_ORIGIN.replace(/\/+$/, "");
+      const payload = {
+        subscription: sub.toJSON(),
+        lat: Number(coords.latitude),
+        lng: Number(coords.longitude),
+        city: appState?.salah?.city || "",
+        country: appState?.salah?.country || "",
+        label: coords.label || lastLocationLabel,
+        method: appState?.salah?.method || 3,
+        offsetMins: Number(cfg.offsetMins) || 0,
+        prayers: activePrayers
+      };
+
+      const res = await fetch(`${origin}/push/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`Subscribe HTTP ${res.status}`);
+
+      pushSyncState = "active";
+      syncAlarmUI();
+      return sub;
+    } catch (err) {
+      console.warn("Web Push sync failed:", err);
+      const isBrave = Boolean(navigator.brave);
+      if (isBrave && err?.name === "AbortError") {
+        pushSyncState = "brave-blocked";
+      } else {
+        pushSyncState = "error";
+      }
+      syncAlarmUI();
+      return null;
+    }
+  }
+
+  async function unsubscribeWebPush() {
+    try {
+      const sub = await getExistingPushSubscription();
+      if (sub) {
+        const origin = CUSTOM_WEBCAL_ORIGIN.replace(/\/+$/, "");
+        await fetch(`${origin}/push/unsubscribe`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: sub.endpoint })
+        }).catch(() => {});
+        await sub.unsubscribe().catch(() => {});
+      }
+    } catch (_) {}
+    pushSyncState = "idle";
+    syncAlarmUI();
+  }
+
+  async function triggerTestAlarmAndPush() {
+    firePrayerAlarm("Prayer", "", true);
+    const cfg = getAlarmConfig();
+    if (!cfg.enabled) return;
+    try {
+      const sub = (await getExistingPushSubscription()) || (await syncWebPushSubscription(true));
+      if (!sub) return;
+      const origin = CUSTOM_WEBCAL_ORIGIN.replace(/\/+$/, "");
+      const res = await fetch(`${origin}/push/test`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subscription: sub.toJSON(),
+          label: lastLocationLabel
+        })
+      });
+      if (res.ok) {
+        const toast = document.getElementById("toast");
+        if (toast) {
+          toast.textContent = "Sent real background push notification to your phone!";
+          toast.classList.remove("hidden");
+          setTimeout(() => toast.classList.add("hidden"), 4500);
+        }
+      }
+    } catch (err) {
+      console.warn("Push test failed:", err);
     }
   }
 
@@ -469,6 +667,10 @@
     );
   }
 
+  function isAndroidDevice() {
+    return /Android/i.test(navigator.userAgent || "");
+  }
+
   async function handleCalendarSubscribe() {
     const hint = document.getElementById("salah-calendar-hint");
     const toast = document.getElementById("toast");
@@ -477,14 +679,14 @@
       if (toast) {
         toast.textContent = msg;
         toast.classList.remove("hidden");
-        setTimeout(() => toast.classList.add("hidden"), 4500);
+        setTimeout(() => toast.classList.add("hidden"), 5000);
       }
     };
 
     try {
       const feed = await buildLiveWebcalUrl();
       if (!feed) {
-        showMsg("Select at least one prayer chip above before subscribing.");
+        showMsg("Select at least one prayer chip above before adding to Calendar.");
         return;
       }
       global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
@@ -501,22 +703,33 @@
       }
 
       if (isAppleDevice()) {
-        // iPhone / iPad / Mac: open native Apple Calendar Subscribe prompt via webcal://
+        // iPhone / iPad / Mac: live auto-updating Apple Calendar subscription via webcal://
         const a = document.createElement("a");
         a.href = feed.webcal;
         document.body.appendChild(a);
         a.click();
         a.remove();
         showMsg(`Opening Apple Calendar for ${feed.label} — tap Subscribe, then check "Salah Times (${feed.label.split(",")[0]})" in Calendar.`);
+      } else if (isAndroidDevice()) {
+        // Android (Samsung Calendar, Google Calendar, etc.): download the 30-day .ics file directly so
+        // Android's native "Open with..." sheet lets you pick Samsung Calendar OR Google Calendar!
+        const dlUrl = `${feed.https}&download=1`;
+        const a = document.createElement("a");
+        a.href = dlUrl;
+        a.setAttribute("download", "");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showMsg(`Downloaded 30-day Salah calendar for ${feed.label} — tap Open and choose Samsung Calendar or Google Calendar!`);
       } else {
-        // Android / Windows / other: open Google Calendar live subscription via https://
+        // Desktop (Windows / Linux): live auto-updating Google Calendar web subscription
         const gcalUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feed.https)}`;
         window.open(gcalUrl, "_blank", "noopener");
-        showMsg(`Opening Google Calendar for ${feed.label} — tap Add to sync daily times automatically.`);
+        showMsg(`Opening Google Calendar for ${feed.label} — tap Add to auto-sync daily times.`);
       }
     } catch (err) {
       console.warn("Calendar subscription error:", err);
-      showMsg("Could not build the live calendar link right now. Please try again.");
+      showMsg("Could not build the calendar link right now. Please try again.");
     }
   }
 
@@ -605,20 +818,20 @@
       });
     }
 
-    // Alarm Controls
+    // Alarm Controls (syncs real Cloudflare Web Push + in-app chime!)
     const alarmToggle = document.getElementById("salah-alarm-toggle");
     alarmToggle?.addEventListener("change", async () => {
       const cfg = getAlarmConfig();
       cfg.enabled = alarmToggle.checked;
-      if (cfg.enabled && "Notification" in window && Notification.permission === "default") {
-        try {
-          await Notification.requestPermission();
-        } catch (_) {}
-      }
       global.DhikrFarmStore.saveState(appState);
       global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
       syncAlarmUI();
-      if (cfg.enabled) startAlarmScheduler();
+      if (cfg.enabled) {
+        startAlarmScheduler();
+        await syncWebPushSubscription(true);
+      } else {
+        await unsubscribeWebPush();
+      }
     });
 
     const offsetSel = document.getElementById("salah-alarm-offset");
@@ -627,6 +840,7 @@
       cfg.offsetMins = Number(offsetSel.value) || 0;
       global.DhikrFarmStore.saveState(appState);
       syncAlarmUI();
+      if (cfg.enabled) syncWebPushSubscription(false);
     });
 
     document.querySelectorAll("[data-alarm-prayer]").forEach((btn) => {
@@ -637,12 +851,23 @@
         global.DhikrFarmStore.saveState(appState);
         global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
         syncAlarmUI();
+        if (cfg.enabled) syncWebPushSubscription(false);
       });
     });
 
     document.getElementById("salah-alarm-test-btn")?.addEventListener("click", () => {
-      firePrayerAlarm("Prayer", "", true);
+      triggerTestAlarmAndPush();
     });
+
+    // Restore active badge if user already subscribed previously
+    if (getAlarmConfig().enabled) {
+      getExistingPushSubscription().then((sub) => {
+        if (sub) {
+          pushSyncState = "active";
+          syncAlarmUI();
+        }
+      });
+    }
 
     document.getElementById("salah-sub-calendar-btn")?.addEventListener("click", () => {
       handleCalendarSubscribe();

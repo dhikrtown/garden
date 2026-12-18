@@ -1,5 +1,5 @@
 /* Dhikr Farm — Offline-First PWA Service Worker */
-const SHELL_CACHE = "dhikr-farm-shell-v31";
+const SHELL_CACHE = "dhikr-farm-shell-v34";
 const RUNTIME_CACHE = "dhikr-farm-runtime-v1";
 const MAX_RUNTIME_ENTRIES = 60;
 
@@ -196,4 +196,37 @@ self.addEventListener("fetch", (event) => {
       )
     );
   }
+});
+
+// 4. Background Web Push notifications (fires even when app is closed & phone is locked!)
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (_) {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  const title = data.title || "Dhikr Farm — Salah Time";
+  const iconUrl = new URL("./assets/icons/icon-192.png", self.registration.scope).href;
+  const options = {
+    body: data.body || "Time for prayer and remembrance.",
+    icon: iconUrl,
+    badge: iconUrl,
+    tag: data.tag || "dhikr-salah-push",
+    renotify: true,
+    vibrate: [120, 60, 120]
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(self.registration.scope || "./");
+    })
+  );
 });
