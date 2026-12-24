@@ -749,7 +749,10 @@
     });
 
     // Planting field interactions (tap anywhere on field OR press Plant +1 button OR Spacebar!)
-    document.getElementById("planting-scroll").addEventListener("click", (ev) => {
+    const plantingScrollEl = document.getElementById("planting-scroll");
+    plantingScrollEl.addEventListener("selectstart", (ev) => ev.preventDefault());
+    plantingScrollEl.addEventListener("click", (ev) => {
+      window.getSelection?.()?.removeAllRanges?.();
       triggerOnePlant(ev.clientX, ev.clientY);
     });
     document.getElementById("plant-tap-btn").addEventListener("click", () => triggerOnePlant());

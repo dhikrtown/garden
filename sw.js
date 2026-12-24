@@ -1,5 +1,5 @@
 /* Dhikr Farm — Offline-First PWA Service Worker */
-const SHELL_CACHE = "dhikr-farm-shell-v34";
+const SHELL_CACHE = "dhikr-farm-shell-v36";
 const RUNTIME_CACHE = "dhikr-farm-runtime-v1";
 const MAX_RUNTIME_ENTRIES = 60;
 
@@ -29,6 +29,7 @@ const PRECACHE_URLS = [
   "./assets/grass.png",
   "./assets/image_12.png",
   "./assets/Crescent moon.svg",
+  "./assets/icons/badge-96.png",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
   "./assets/processed/terrain_dawn.jpg",
@@ -208,10 +209,11 @@ self.addEventListener("push", (event) => {
   }
   const title = data.title || "Dhikr Farm — Salah Time";
   const iconUrl = new URL("./assets/icons/icon-192.png", self.registration.scope).href;
+  const badgeUrl = new URL("./assets/icons/badge-96.png", self.registration.scope).href;
   const options = {
     body: data.body || "Time for prayer and remembrance.",
     icon: iconUrl,
-    badge: iconUrl,
+    badge: badgeUrl,
     tag: data.tag || "dhikr-salah-push",
     renotify: true,
     vibrate: [120, 60, 120]

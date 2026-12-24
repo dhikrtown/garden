@@ -159,6 +159,13 @@
     if (hudChip) {
       hudChip.textContent = `${next.name} ${next.time}`;
     }
+    const hudBtn = document.getElementById("hud-salah-btn");
+    if (hudBtn) {
+      hudBtn.setAttribute(
+        "aria-label",
+        `Next prayer: ${next.name} at ${next.time} (${formatCountdown(next.diffMins)}). Open Salah Times.`
+      );
+    }
   }
 
   async function fetchTimings(url, labelText, state) {

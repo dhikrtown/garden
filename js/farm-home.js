@@ -130,24 +130,56 @@
     "cottageSteps", "quranSteps", "pergolaSteps", "southPlazaN"
   ];
 
-  // Exact creek polylines on the new uniform coastal maps (above & below the stone bridge!)
+  // Exact creek polylines traced from the uniform coastal maps (flowing cleanly inside water banks, zero overlap with bridge!)
   const UPPER_CREEK_ABOVE = [
-    { nx: 0.992, ny: 0.296 },
-    { nx: 0.885, ny: 0.318 },
-    { nx: 0.768, ny: 0.348 },
-    { nx: 0.642, ny: 0.372 },
-    { nx: 0.562, ny: 0.398 }
+    { nx: 0.992, ny: 0.304 },
+    { nx: 0.912, ny: 0.318 },
+    { nx: 0.858, ny: 0.344 },
+    { nx: 0.745, ny: 0.358 },
+    { nx: 0.642, ny: 0.376 },
+    { nx: 0.580, ny: 0.398 }
   ];
   const UPPER_CREEK_BELOW = [
-    { nx: 0.478, ny: 0.440 },
-    { nx: 0.362, ny: 0.470 },
-    { nx: 0.214, ny: 0.478 },
-    { nx: 0.104, ny: 0.506 },
-    { nx: 0.012, ny: 0.532 }
+    { nx: 0.486, ny: 0.448 },
+    { nx: 0.392, ny: 0.474 },
+    { nx: 0.252, ny: 0.472 },
+    { nx: 0.145, ny: 0.496 },
+    { nx: 0.068, ny: 0.522 },
+    { nx: 0.006, ny: 0.540 }
   ];
 
-  // New uniform maps have open lawns (no static painted background trees to sway)
-  const SWAYING_MAP_TREES = [];
+  // Painted bushes, hedges & flower beds on the uniform coastal maps — gently swaying in the coastal breeze!
+  const SWAYING_MAP_TREES = [
+    // Upper hillside & cliffside foliage
+    { nx: 0.958, ny: 0.272, rx: 0.056, ry: 0.030, amp: 0.028, speed: 1.55, phase: 0.4 },
+    { nx: 0.276, ny: 0.324, rx: 0.040, ry: 0.022, amp: 0.032, speed: 1.75, phase: 1.2 },
+    { nx: 0.034, ny: 0.394, rx: 0.042, ry: 0.028, amp: 0.026, speed: 1.48, phase: 2.0 },
+    { nx: 0.032, ny: 0.468, rx: 0.048, ry: 0.028, amp: 0.030, speed: 1.62, phase: 2.9 },
+    // Bridge-south flower tuft & eastern bank shrubs
+    { nx: 0.608, ny: 0.450, rx: 0.052, ry: 0.022, amp: 0.036, speed: 1.82, phase: 0.9 },
+    { nx: 0.966, ny: 0.414, rx: 0.042, ry: 0.024, amp: 0.028, speed: 1.50, phase: 3.6 },
+    { nx: 0.972, ny: 0.478, rx: 0.038, ry: 0.024, amp: 0.030, speed: 1.66, phase: 4.3 },
+    // Mid-left flower bush & twin central path red tulips
+    { nx: 0.068, ny: 0.580, rx: 0.074, ry: 0.036, amp: 0.030, speed: 1.42, phase: 1.7 },
+    { nx: 0.472, ny: 0.684, rx: 0.028, ry: 0.024, amp: 0.052, speed: 2.15, phase: 0.6 },
+    { nx: 0.612, ny: 0.680, rx: 0.028, ry: 0.024, amp: 0.052, speed: 2.05, phase: 2.3 },
+    // Lush mid-right & lower flower hedges + foreground flower island
+    { nx: 0.922, ny: 0.658, rx: 0.090, ry: 0.050, amp: 0.028, speed: 1.38, phase: 3.1 },
+    { nx: 0.088, ny: 0.722, rx: 0.088, ry: 0.044, amp: 0.028, speed: 1.46, phase: 4.8 },
+    { nx: 0.232, ny: 0.800, rx: 0.102, ry: 0.034, amp: 0.030, speed: 1.52, phase: 5.5 },
+    { nx: 0.908, ny: 0.830, rx: 0.102, ry: 0.046, amp: 0.028, speed: 1.35, phase: 2.6 },
+    { nx: 0.466, ny: 0.896, rx: 0.058, ry: 0.028, amp: 0.046, speed: 1.98, phase: 1.1 },
+    { nx: 0.862, ny: 0.946, rx: 0.132, ry: 0.048, amp: 0.026, speed: 1.32, phase: 3.9 }
+  ];
+
+  // Water habitats where tiny fishes occasionally leap out and splash back in!
+  const FISH_SPOTS = [
+    { zone: "ocean",  nxMin: 0.26, nxMax: 0.52, nyMin: 0.114, nyMax: 0.138, scale: 0.62, span: 0.034, height: 0.017, color: "#d8f2ff", fin: "#7ec8e8" },
+    { zone: "cove",   nxMin: 0.53, nxMax: 0.72, nyMin: 0.194, nyMax: 0.220, scale: 0.76, span: 0.038, height: 0.019, color: "#e4f8ff", fin: "#68c7d8" },
+    { zone: "stream", nxMin: 0.66, nxMax: 0.80, nyMin: 0.354, nyMax: 0.368, scale: 0.70, span: 0.030, height: 0.016, color: "#ffd89c", fin: "#f28c4b" },
+    { zone: "pool",   nxMin: 0.25, nxMax: 0.41, nyMin: 0.464, nyMax: 0.478, scale: 0.82, span: 0.034, height: 0.019, color: "#ffe1a8", fin: "#ef8b4e" },
+    { zone: "pond",   nxMin: 0.08, nxMax: 0.27, nyMin: 0.920, nyMax: 0.958, scale: 0.96, span: 0.042, height: 0.022, color: "#ffd996", fin: "#e87842" }
+  ];
 
   // Clean 4-direction compass facing for the dedicated 4-direction x 4-frame walk cycle
   function directionFromDelta(vx, dy) {
@@ -289,6 +321,11 @@
         speed: 0.6 + (i % 3) * 0.22,
         color: i % 2 === 0 ? "#fff9c4" : "#ffd6e5"
       }));
+
+      // Occasional tiny jumping fishes + water splash rings in the stream, pond, cove & ocean
+      this.jumpingFishes = [];
+      this.fishSpawnTimer = 2.8 + Math.random() * 2.5;
+      this.waterSplashes = [];
 
       this.zones = [];
       this.bindEvents();
@@ -844,6 +881,69 @@
           pt.nx = 0.04 + Math.random() * 0.82;
         }
       }
+
+      // Occasional tiny jumping fishes in the ocean, cove, stream & lower pond
+      this.fishSpawnTimer -= dt;
+      if (this.fishSpawnTimer <= 0 && this.jumpingFishes.length < 2) {
+        this.spawnJumpingFish();
+        this.fishSpawnTimer = 4.6 + Math.random() * 6.4;
+      }
+      for (let i = this.jumpingFishes.length - 1; i >= 0; i--) {
+        const f = this.jumpingFishes[i];
+        f.elapsed += dt;
+        if (f.elapsed >= f.duration) {
+          // Entry splash ring + micro water droplets when fish dives back in
+          this.waterSplashes.push({
+            nx: f.endNx,
+            ny: f.endNy,
+            scale: f.scale,
+            life: 1.0,
+            kind: "entry"
+          });
+          this.jumpingFishes.splice(i, 1);
+        }
+      }
+      for (let i = this.waterSplashes.length - 1; i >= 0; i--) {
+        const sp = this.waterSplashes[i];
+        sp.life -= dt * 1.35;
+        if (sp.life <= 0) this.waterSplashes.splice(i, 1);
+      }
+    }
+
+    spawnJumpingFish() {
+      const spot = FISH_SPOTS[Math.floor(Math.random() * FISH_SPOTS.length)];
+      if (!spot) return;
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      const midNx = spot.nxMin + Math.random() * (spot.nxMax - spot.nxMin);
+      const midNy = spot.nyMin + Math.random() * (spot.nyMax - spot.nyMin);
+      const halfSpan = spot.span * (0.85 + Math.random() * 0.35) * 0.5;
+      const startNx = midNx - dir * halfSpan;
+      const endNx = midNx + dir * halfSpan;
+      const nyTilt = (Math.random() - 0.5) * 0.005;
+      const startNy = midNy - nyTilt;
+      const endNy = midNy + nyTilt;
+
+      this.jumpingFishes.push({
+        startNx,
+        startNy,
+        endNx,
+        endNy,
+        dir,
+        height: spot.height * (0.9 + Math.random() * 0.25),
+        scale: spot.scale,
+        color: spot.color,
+        fin: spot.fin,
+        elapsed: 0,
+        duration: 0.78 + Math.random() * 0.24
+      });
+
+      this.waterSplashes.push({
+        nx: startNx,
+        ny: startNy,
+        scale: spot.scale * 0.85,
+        life: 1.0,
+        kind: "exit"
+      });
     }
 
     render() {
@@ -927,8 +1027,8 @@
       // 2.5 Slowly Drifting Storybook Clouds across the upper coastal sky!
       this.drawDriftingClouds(ctx, m, theme);
 
-      // 3. Silky Smooth Flowing Water (coastal bay, surf waves, cliff waterfall, mini waterfall, upper & lower creeks!)
-      this.drawAnimatedWater(ctx, m);
+      // 3. Silky Smooth Flowing Water (coastal bay, surf waves, cliff waterfall, creeks, pond & jumping fishes!)
+      this.drawAnimatedWater(ctx, m, theme);
 
       // 3.5 Gentle Coastal-Breeze Sway for the other painted trees & cypresses around the estate!
       if (terrainImg) {
@@ -992,25 +1092,20 @@
       }
 
       // 7. Fantasy Parchment Scroll Ribbons:
-      // - On Mobile/Touch (no hover): automatically show Salah Times, Plant Dhikr & Quran (+ About when tapped!)
-      // - On Desktop (hover pointer): clean estate when idle, smoothly unfurl scroll on hover/highlight/click!
-      const topbarEl = document.querySelector(".sv-topbar");
-      const topbarBottom = topbarEl ? topbarEl.getBoundingClientRect().bottom : 52;
-      const mosqueAboveY = m.y + m.h * 0.016;
-      // If the top HUD bar would crowd or cover "Salah Times" above the Mosque (e.g. Android / shorter phones),
-      // place "Salah Times" cleanly right below the Mosque steps instead so it's 100% unobstructed!
-      const mosqueLabelNy = mosqueAboveY - 18 < topbarBottom + 10 ? 0.236 : 0.016;
-
-      const scrollConfigs = {
-        farmhouse: { nx: 0.192, ny: mosqueLabelNy, label: "Salah Times" },
-        about:     { nx: 0.822, ny: 0.282, label: "About" },
-        quran:     { nx: 0.822, ny: 0.604, label: "Quran" },
-        field:     { nx: 0.163, ny: 0.528, label: "Plant Dhikr" }
-      };
+      // - Compact dainty ribbons centered cleanly on each building (never blocking walkways or top HUD!)
+      // - On Mobile/Touch: automatically show Salah Times, Plant Dhikr & Quran (+ About when tapped!)
+      // - On Desktop: smoothly unfurl on hover/click!
       const isMobile =
         window.innerWidth <= 768 ||
         (window.matchMedia && window.matchMedia("(hover: none), (pointer: coarse)").matches);
-      const baseScale = Math.max(0.80, Math.min(1.04, m.w / 450));
+
+      const scrollConfigs = {
+        farmhouse: { nx: 0.192, ny: 0.145, label: "Salah Times" },
+        about:     { nx: 0.822, ny: 0.368, label: "About" },
+        quran:     { nx: 0.822, ny: 0.742, label: "Quran" },
+        field:     { nx: 0.163, ny: 0.630, label: "Plant Dhikr" }
+      };
+      const baseScale = Math.max(0.66, Math.min(0.86, m.w / 540));
 
       if (isMobile) {
         const autoIds = ["farmhouse", "field", "quran"];
@@ -1031,7 +1126,7 @@
             x: m.x + m.w * sc.nx,
             y: m.y + m.h * sc.ny,
             label: sc.label,
-            scale: baseScale * 0.94,
+            scale: baseScale * 0.92,
             alpha: this.scrollFade.alpha
           });
         }
@@ -1690,128 +1785,336 @@
       ctx.restore();
     }
 
-    /* ============ SILKY SMOOTH FLOWING WATER (MATCHED TO NEW UNIFORM COASTAL MAPS!) ============ */
-    drawAnimatedWater(ctx, m) {
+    /* ============ SILKY SMOOTH FLOWING WATER, BEACH WAVES & JUMPING FISHES ============ */
+    drawAnimatedWater(ctx, m, theme = "day") {
       ctx.save();
       const t = this.time;
+      const foamRGB = theme === "night"
+        ? "186, 218, 250"
+        : theme === "sunset"
+          ? "255, 224, 198"
+          : theme === "dawn"
+            ? "248, 232, 238"
+            : "248, 254, 255";
+      const washRGB = theme === "night"
+        ? "96, 152, 208"
+        : theme === "sunset"
+          ? "218, 172, 154"
+          : "120, 228, 232";
 
       // A. Upper Open Ocean — gentle rolling swells & sunlit sparkles
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 14; i++) {
         const phase = t * (0.45 + (i % 3) * 0.14) + i * 0.83;
-        const drift = (t * (0.012 + (i % 4) * 0.004) + i * 0.11) % 0.78;
-        const bx = m.x + m.w * (0.04 + drift);
-        const by = m.y + m.h * (0.090 + (i % 4) * 0.018 + Math.sin(phase) * 0.0025);
-        if (bx > m.x + m.w * 0.68 && by > m.y + m.h * 0.115) continue;
-        const rw = m.w * (0.062 + (i % 3) * 0.025);
-        const alpha = 0.08 + 0.20 * Math.pow(Math.sin(phase * 0.9 + i), 2);
+        const drift = (t * (0.012 + (i % 4) * 0.004) + i * 0.11) % 0.80;
+        const bx = m.x + m.w * (0.03 + drift);
+        const by = m.y + m.h * (0.088 + (i % 5) * 0.014 + Math.sin(phase) * 0.0022);
+        if (bx > m.x + m.w * 0.68 && by > m.y + m.h * 0.112) continue;
+        if (bx < m.x + m.w * 0.42 && by > m.y + m.h * 0.148) continue;
+        const rw = m.w * (0.058 + (i % 3) * 0.024);
+        const alpha = 0.09 + 0.20 * Math.pow(Math.sin(phase * 0.9 + i), 2);
 
         const g = ctx.createLinearGradient(bx - rw / 2, by, bx + rw / 2, by);
-        g.addColorStop(0, "rgba(255, 255, 255, 0)");
-        g.addColorStop(0.5, `rgba(246, 254, 255, ${alpha.toFixed(3)})`);
-        g.addColorStop(1, "rgba(255, 255, 255, 0)");
+        g.addColorStop(0, `rgba(${foamRGB}, 0)`);
+        g.addColorStop(0.5, `rgba(${foamRGB}, ${alpha.toFixed(3)})`);
+        g.addColorStop(1, `rgba(${foamRGB}, 0)`);
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.ellipse(bx, by, rw / 2, 2.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(bx, by, rw / 2, 2.1, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Soft curved shoreline foam waves lapping gently onto the sandy cove beach
+      // A2. Curved Cove Beach — 2 strictly-forward, non-overlapping serene shore waves with organic scalloped foam!
+      ctx.save();
       ctx.lineCap = "round";
-      for (let w = 0; w < 3; w++) {
-        const wp = (t * 0.34 + w / 3) % 1;
-        const advance = wp * 0.020;
-        const wa = Math.pow(Math.sin(wp * Math.PI), 1.35) * 0.34;
-        ctx.strokeStyle = `rgba(248, 254, 255, ${wa.toFixed(3)})`;
-        ctx.lineWidth = 2.4 - wp * 0.7;
+      ctx.lineJoin = "round";
+      const shoreCurve = (u, progress) => {
+        // Monotonic glide strictly from bay interior (progress=0) onto sandy shore (progress=1) — waves NEVER cross!
+        const ease = 1 - Math.pow(1 - progress, 1.55);
+        const p0x = 0.486 - ease * 0.036;
+        const p0y = 0.214 + ease * 0.036;
+        const c1x = 0.618 + ease * 0.008;
+        const c1y = 0.220 + ease * 0.036;
+        const c2x = 0.742 + ease * 0.038;
+        const c2y = 0.200 + ease * 0.028;
+        const p1x = 0.780 + ease * 0.044;
+        const p1y = 0.176 + ease * 0.016;
+        const omt = 1 - u;
+        const bx = omt * omt * omt * p0x + 3 * omt * omt * u * c1x + 3 * omt * u * u * c2x + u * u * u * p1x;
+        const by = omt * omt * omt * p0y + 3 * omt * omt * u * c1y + 3 * omt * u * u * c2y + u * u * u * p1y;
+        // Gentle organic scallop along the foam edge so it looks like hand-painted surf, not a rigid wire
+        const scallop = Math.sin(u * Math.PI * 5 + progress * 2.4) * 0.0022 * Math.sin(u * Math.PI);
+        return { x: m.x + bx * m.w, y: m.y + (by + scallop) * m.h };
+      };
+
+      for (let w = 0; w < 2; w++) {
+        const wp = (t * 0.20 + w * 0.5) % 1;
+        // Fade in gently off shore, peak cleanly as it reaches the sand, dissolve softly before next wave arrives
+        const fadeIn = Math.min(1, wp / 0.22);
+        const fadeOut = Math.min(1, (1 - wp) / 0.28);
+        const waveAlpha = fadeIn * fadeOut;
+        if (waveAlpha < 0.02) continue;
+
+        const pts = [];
+        const steps = 16;
+        for (let k = 0; k <= steps; k++) {
+          pts.push(shoreCurve(k / steps, wp));
+        }
+
+        // Translucent turquoise water sheet trailing slightly behind the foam crest
+        ctx.strokeStyle = `rgba(${washRGB}, ${(waveAlpha * 0.20).toFixed(3)})`;
+        ctx.lineWidth = 4.6 * (1 - wp * 0.35);
         ctx.beginPath();
-        ctx.moveTo(m.x + m.w * (0.46 + advance * 0.4), m.y + m.h * (0.242 + advance * 0.25));
-        ctx.quadraticCurveTo(
-          m.x + m.w * (0.68 + advance * 0.6),
-          m.y + m.h * (0.254 + advance * 0.30),
-          m.x + m.w * (0.81 + advance * 0.35),
-          m.y + m.h * (0.186 + advance * 0.22)
-        );
+        pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y - 1.2) : ctx.lineTo(pt.x, pt.y - 1.2)));
+        ctx.stroke();
+
+        // Delicate lacy white shoreline foam line
+        ctx.strokeStyle = `rgba(${foamRGB}, ${(waveAlpha * 0.48).toFixed(3)})`;
+        ctx.lineWidth = 1.9 * (1 - wp * 0.30);
+        ctx.beginPath();
+        pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
         ctx.stroke();
       }
+      ctx.restore();
 
       // Sunlit sea sparkles across the bay & cove
-      for (let s = 0; s < 14; s++) {
+      for (let s = 0; s < 16; s++) {
         const sp = t * (1.2 + (s % 4) * 0.35) + s * 1.9;
         const tw = Math.pow(Math.max(0, Math.sin(sp)), 6);
         if (tw < 0.08) continue;
         const sx = m.x + m.w * (0.06 + ((s * 0.143 + t * 0.007) % 0.72));
-        const sy = m.y + m.h * (0.095 + ((s * 0.033) % 0.12));
-        if (sx < m.x + m.w * 0.42 && sy > m.y + m.h * 0.155) continue;
-        if (sx > m.x + m.w * 0.76 && sy > m.y + m.h * 0.13) continue;
-        const r = 1.5 + tw * 2.0;
-        ctx.fillStyle = `rgba(255, 255, 245, ${(tw * 0.70).toFixed(3)})`;
+        const sy = m.y + m.h * (0.095 + ((s * 0.031) % 0.125));
+        if (sx < m.x + m.w * 0.44 && sy > m.y + m.h * 0.152) continue;
+        if (sx > m.x + m.w * 0.77 && sy > m.y + m.h * 0.135) continue;
+        const r = 1.5 + tw * 2.1;
+        ctx.fillStyle = `rgba(${foamRGB}, ${(tw * 0.72).toFixed(3)})`;
         ctx.fillRect(sx - r, sy - 0.6, r * 2, 1.2);
         ctx.fillRect(sx - 0.6, sy - r * 0.8, 1.2, r * 1.6);
       }
 
-      // B. Left Two-Tier Cliff Waterfall Cascade (upper & lower tiers!)
+      // B. Left Two-Tier Cliff Waterfall Cascade + Inlet Stream + Bouncing Mist Spray!
+      const inletPoly = [
+        { nx: 0.004, ny: 0.292 },
+        { nx: 0.064, ny: 0.298 },
+        { nx: 0.118, ny: 0.308 }
+      ];
+      this.drawSmoothCreek(ctx, m, inletPoly, 5, 0.55, 0.36, 3.6, foamRGB);
+
       this.drawSilkyWaterfall(ctx, {
-        topL: { x: m.x + m.w * 0.096, y: m.y + m.h * 0.300 },
-        topR: { x: m.x + m.w * 0.162, y: m.y + m.h * 0.306 },
-        botR: { x: m.x + m.w * 0.194, y: m.y + m.h * 0.378 },
-        botL: { x: m.x + m.w * 0.122, y: m.y + m.h * 0.374 },
-        poolX: m.x + m.w * 0.160,
-        poolY: m.y + m.h * 0.378,
-        poolRx: m.w * 0.040,
-        poolRy: m.h * 0.009,
-        speed: 0.90,
-        intensity: 0.85
+        topL: { x: m.x + m.w * 0.092, y: m.y + m.h * 0.304 },
+        topR: { x: m.x + m.w * 0.158, y: m.y + m.h * 0.310 },
+        botR: { x: m.x + m.w * 0.188, y: m.y + m.h * 0.376 },
+        botL: { x: m.x + m.w * 0.118, y: m.y + m.h * 0.374 },
+        poolX: m.x + m.w * 0.154,
+        poolY: m.y + m.h * 0.376,
+        poolRx: m.w * 0.044,
+        poolRy: m.h * 0.010,
+        speed: 1.02,
+        intensity: 0.90,
+        foamRGB
       });
       this.drawSilkyWaterfall(ctx, {
-        topL: { x: m.x + m.w * 0.144, y: m.y + m.h * 0.376 },
-        topR: { x: m.x + m.w * 0.214, y: m.y + m.h * 0.382 },
-        botR: { x: m.x + m.w * 0.244, y: m.y + m.h * 0.452 },
-        botL: { x: m.x + m.w * 0.168, y: m.y + m.h * 0.450 },
-        poolX: m.x + m.w * 0.208,
-        poolY: m.y + m.h * 0.454,
-        poolRx: m.w * 0.056,
-        poolRy: m.h * 0.012,
-        speed: 0.96,
-        intensity: 1.0
+        topL: { x: m.x + m.w * 0.132, y: m.y + m.h * 0.376 },
+        topR: { x: m.x + m.w * 0.208, y: m.y + m.h * 0.380 },
+        botR: { x: m.x + m.w * 0.244, y: m.y + m.h * 0.450 },
+        botL: { x: m.x + m.w * 0.160, y: m.y + m.h * 0.448 },
+        poolX: m.x + m.w * 0.202,
+        poolY: m.y + m.h * 0.450,
+        poolRx: m.w * 0.062,
+        poolRy: m.h * 0.014,
+        speed: 1.12,
+        intensity: 1.05,
+        foamRGB
       });
 
-      // C. Flowing Creek above & below the Stone Bridge
-      this.drawSmoothCreek(ctx, m, UPPER_CREEK_ABOVE, 9, 0.28, 0.28, 4.2);
-      this.drawSmoothCreek(ctx, m, UPPER_CREEK_BELOW, 11, 0.28, 0.28, 5.2);
+      // C. Flowing Stream above & below the Stone Bridge (multi-lane currents + bright drifting foam flecks!)
+      this.drawSmoothCreek(ctx, m, UPPER_CREEK_ABOVE, 12, 0.32, 0.26, 4.4, foamRGB);
+      this.drawSmoothCreek(ctx, m, UPPER_CREEK_BELOW, 14, 0.34, 0.26, 5.4, foamRGB);
 
-      // Gentle expanding surface ripples in the waterfall pool & lower-left pond
+      // Broken organic surface water-glint ripples (no solid geometric ovals!)
       const pondRipples = [
-        { nx: 0.256, ny: 0.466, rx: 0.044, ry: 0.011, speed: 0.50, off: 0.0 },
-        { nx: 0.410, ny: 0.458, rx: 0.032, ry: 0.008, speed: 0.54, off: 0.45 },
-        { nx: 0.202, ny: 0.900, rx: 0.044, ry: 0.012, speed: 0.42, off: 0.20 },
-        { nx: 0.118, ny: 0.952, rx: 0.040, ry: 0.010, speed: 0.46, off: 0.65 }
+        { nx: 0.260, ny: 0.468, rx: 0.044, ry: 0.011, speed: 0.46, off: 0.0, seed: 1.1 },
+        { nx: 0.402, ny: 0.464, rx: 0.032, ry: 0.008, speed: 0.50, off: 0.42, seed: 2.3 },
+        { nx: 0.202, ny: 0.896, rx: 0.048, ry: 0.012, speed: 0.36, off: 0.15, seed: 3.7 },
+        { nx: 0.105, ny: 0.946, rx: 0.040, ry: 0.010, speed: 0.40, off: 0.62, seed: 4.5 },
+        { nx: 0.285, ny: 0.968, rx: 0.036, ry: 0.009, speed: 0.38, off: 0.82, seed: 5.2 }
       ];
       for (const rp of pondRipples) {
-        for (let k = 0; k < 2; k++) {
-          const p = (t * rp.speed + rp.off + k * 0.5) % 1;
-          const a = Math.pow(Math.sin(p * Math.PI), 1.4) * 0.34;
-          ctx.strokeStyle = `rgba(244, 254, 255, ${a.toFixed(3)})`;
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.ellipse(
-            m.x + rp.nx * m.w,
-            m.y + rp.ny * m.h,
-            m.w * rp.rx * (0.28 + p * 0.85),
-            m.h * rp.ry * (0.28 + p * 0.85),
-            0, 0, Math.PI * 2
-          );
-          ctx.stroke();
-        }
+        const p = (t * rp.speed + rp.off) % 1;
+        const a = Math.pow(Math.sin(p * Math.PI), 1.35) * 0.36;
+        this.drawOrganicRipple(
+          ctx,
+          m.x + rp.nx * m.w,
+          m.y + rp.ny * m.h,
+          m.w * rp.rx * (0.34 + p * 0.76),
+          m.h * rp.ry * (0.34 + p * 0.76),
+          a,
+          foamRGB,
+          rp.seed
+        );
+      }
+
+      // Soft horizontal glints drifting across the lower-left lagoon pond
+      for (let lg = 0; lg < 6; lg++) {
+        const lp = t * (0.65 + (lg % 3) * 0.18) + lg * 1.5;
+        const la = 0.08 + 0.18 * Math.pow(Math.sin(lp), 2);
+        const lx = m.x + m.w * (0.05 + ((lg * 0.068 + Math.sin(t * 0.3 + lg) * 0.015) % 0.28));
+        const ly = m.y + m.h * (0.875 + (lg % 4) * 0.026);
+        const lw = m.w * (0.032 + (lg % 2) * 0.016);
+        const lGrad = ctx.createLinearGradient(lx - lw, ly, lx + lw, ly);
+        lGrad.addColorStop(0, `rgba(${foamRGB}, 0)`);
+        lGrad.addColorStop(0.5, `rgba(${foamRGB}, ${la.toFixed(3)})`);
+        lGrad.addColorStop(1, `rgba(${foamRGB}, 0)`);
+        ctx.fillStyle = lGrad;
+        ctx.beginPath();
+        ctx.ellipse(lx, ly, lw, 1.8, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       // Drifting sunlit water glints riding along the creek
-      this.drawCreekSparkles(ctx, m, UPPER_CREEK_ABOVE, 6, 0.30);
-      this.drawCreekSparkles(ctx, m, UPPER_CREEK_BELOW, 7, 0.28);
+      this.drawCreekSparkles(ctx, m, UPPER_CREEK_ABOVE, 8, 0.34, foamRGB);
+      this.drawCreekSparkles(ctx, m, UPPER_CREEK_BELOW, 9, 0.32, foamRGB);
+
+      // D. Tiny Jumping Fishes & Water Splash Rings (stream, waterfall pool, lagoon, cove & ocean!)
+      this.drawJumpingFishes(ctx, m, theme, foamRGB);
 
       ctx.restore();
     }
 
-    drawCreekSparkles(ctx, m, polyline, count, speed) {
+    // Hand-painted broken water-surface ripple arcs (organic gaps instead of closed geometric ovals!)
+    drawOrganicRipple(ctx, cx, cy, rx, ry, alpha, foamRGB, seed = 0) {
+      if (alpha < 0.02 || rx < 2 || ry < 1) return;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = `rgba(${foamRGB}, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.3;
+      const arcs = [
+        [0.12 + seed * 0.1, 0.95 + seed * 0.1],
+        [1.75 + seed * 0.1, 2.78 + seed * 0.1],
+        [3.65 + seed * 0.1, 4.95 + seed * 0.1]
+      ];
+      for (const [a0, a1] of arcs) {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, a0, a1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Tapered teardrop water-splash droplet oriented along its flight trajectory (never a plain dot!)
+    drawWaterDroplet(ctx, x, y, angle, len, wid, alpha, foamRGB) {
+      if (alpha < 0.03) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = `rgba(${foamRGB}, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      // Rounded leading bulb tapering back into a fine watery tail
+      ctx.moveTo(len * 0.55, 0);
+      ctx.quadraticCurveTo(len * 0.25, wid, -len * 0.65, 0);
+      ctx.quadraticCurveTo(len * 0.25, -wid, len * 0.55, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawJumpingFishes(ctx, m, theme, foamRGB) {
+      // 1. Organic water-crown splash flicks & broken surface ripples on takeoff and dive re-entry
+      for (const sp of this.waterSplashes) {
+        const sx = m.x + sp.nx * m.w;
+        const sy = m.y + sp.ny * m.h;
+        const p = 1 - sp.life;
+        const rBase = m.w * 0.022 * sp.scale;
+        const a = Math.pow(sp.life, 1.25) * 0.58;
+
+        this.drawOrganicRipple(
+          ctx, sx, sy,
+          rBase * (0.35 + p * 1.15),
+          rBase * 0.32 * (0.35 + p * 1.15),
+          a, foamRGB, sp.nx * 10
+        );
+
+        // Tapered water-crown spray arcs fanning outward from the splash center
+        const flickCount = sp.kind === "entry" ? 5 : 3;
+        for (let d = 0; d < flickCount; d++) {
+          const dp = Math.min(1, p * 1.55);
+          if (dp >= 1) continue;
+          const normIdx = flickCount === 1 ? 0 : (d / (flickCount - 1)) * 2 - 1; // -1 .. +1
+          const vx = normIdx * 9.5 * sp.scale;
+          const peakH = (10.5 - Math.abs(normIdx) * 3.5) * sp.scale;
+          const dx = sx + vx * dp;
+          const dy = sy - 4 * dp * (1 - dp) * peakH;
+          const dvy = -(4 - 8 * dp) * peakH;
+          const ang = Math.atan2(dvy, vx || 0.001);
+          const fa = Math.sin(dp * Math.PI) * 0.85;
+          this.drawWaterDroplet(ctx, dx, dy, ang, 4.4 * sp.scale, 1.35 * sp.scale, fa, foamRGB);
+        }
+      }
+
+      // 2. Graceful tiny arching fish silhouettes (rotated tangent to jump trajectory!)
+      for (const f of this.jumpingFishes) {
+        const u = Math.max(0, Math.min(1, f.elapsed / f.duration));
+        const x = m.x + (f.startNx + (f.endNx - f.startNx) * u) * m.w;
+        const baseY = m.y + (f.startNy + (f.endNy - f.startNy) * u) * m.h;
+        const arc = 4 * u * (1 - u); // smooth parabola 0 -> 1 -> 0
+        const y = baseY - arc * f.height * m.h;
+
+        // Tangent derivative so fish points nose-up rising and nose-down diving!
+        const vx = (f.endNx - f.startNx) * m.w;
+        const vy = (f.endNy - f.startNy) * m.h - (4 - 8 * u) * f.height * m.h;
+        const angle = Math.atan2(vy, vx);
+
+        // Fade cleanly right as it breaks surface and dives back under
+        const alpha = Math.min(1, Math.sin(u * Math.PI) * 3.2);
+        const len = Math.max(5.5, m.w * 0.017 * f.scale);
+        const wid = len * 0.38;
+        const wag = Math.sin(f.elapsed * 26) * 0.28;
+
+        ctx.save();
+        ctx.globalAlpha = alpha * (theme === "night" ? 0.78 : 0.94);
+
+        // Soft reflection shadow on the water right beneath the leaping fish
+        ctx.fillStyle = "rgba(18, 56, 78, 0.24)";
+        ctx.beginPath();
+        ctx.ellipse(x, baseY + 1, len * (0.55 - arc * 0.22), wid * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Fish body + fluttering V-tail + shiny dorsal glint
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+
+        // Tail fin
+        ctx.fillStyle = f.fin;
+        ctx.beginPath();
+        ctx.moveTo(-len * 0.42, 0);
+        ctx.lineTo(-len * 0.95, -wid * (0.95 + wag));
+        ctx.lineTo(-len * 0.80, 0);
+        ctx.lineTo(-len * 0.95, wid * (0.95 - wag));
+        ctx.closePath();
+        ctx.fill();
+
+        // Streamlined body
+        ctx.fillStyle = f.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, len * 0.56, wid * 0.78, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle colored dorsal stripe / back fin
+        ctx.fillStyle = f.fin;
+        ctx.beginPath();
+        ctx.ellipse(-len * 0.04, -wid * 0.36, len * 0.30, wid * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tiny bright wet-scale highlight
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.beginPath();
+        ctx.ellipse(len * 0.12, -wid * 0.16, len * 0.22, wid * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    drawCreekSparkles(ctx, m, polyline, count, speed, foamRGB = "255, 255, 250") {
       const t = this.time;
       for (let i = 0; i < count; i++) {
         const p = (t * speed + i / count) % 1;
@@ -1823,7 +2126,7 @@
         const tw = Math.pow(Math.sin(p * Math.PI), 1.4) * (0.45 + 0.55 * Math.pow(Math.sin(t * 3.6 + i * 2.1), 2));
         if (tw < 0.08) continue;
         const r = 1.6 + tw * 1.8;
-        ctx.fillStyle = `rgba(255, 255, 250, ${(tw * 0.78).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${foamRGB}, ${(tw * 0.82).toFixed(3)})`;
         ctx.beginPath();
         ctx.ellipse(x, y, r * 1.4, r * 0.55, Math.atan2(s.dy, s.dx * MAP_ASPECT), 0, Math.PI * 2);
         ctx.fill();
@@ -1832,6 +2135,7 @@
 
     drawSilkyWaterfall(ctx, cfg) {
       const t = this.time * cfg.speed;
+      const foamRGB = cfg.foamRGB || "248, 254, 255";
       ctx.save();
 
       ctx.beginPath();
@@ -1849,12 +2153,12 @@
       for (let layer = 0; layer < 2; layer++) {
         const phase = (t + layer * 0.5) % 1;
         const grad = ctx.createLinearGradient(0, minY - span + phase * span, 0, maxY + phase * span);
-        const peakA = (layer === 0 ? 0.28 : 0.20) * cfg.intensity;
-        grad.addColorStop(0.0, "rgba(245, 254, 255, 0)");
-        grad.addColorStop(0.25, `rgba(240, 253, 255, ${peakA.toFixed(3)})`);
-        grad.addColorStop(0.5, "rgba(245, 254, 255, 0)");
-        grad.addColorStop(0.75, `rgba(232, 252, 255, ${(peakA * 0.85).toFixed(3)})`);
-        grad.addColorStop(1.0, "rgba(245, 254, 255, 0)");
+        const peakA = (layer === 0 ? 0.30 : 0.22) * cfg.intensity;
+        grad.addColorStop(0.0, `rgba(${foamRGB}, 0)`);
+        grad.addColorStop(0.25, `rgba(${foamRGB}, ${peakA.toFixed(3)})`);
+        grad.addColorStop(0.5, `rgba(${foamRGB}, 0)`);
+        grad.addColorStop(0.75, `rgba(${foamRGB}, ${(peakA * 0.85).toFixed(3)})`);
+        grad.addColorStop(1.0, `rgba(${foamRGB}, 0)`);
         ctx.fillStyle = grad;
         ctx.fillRect(
           Math.min(cfg.topL.x, cfg.botL.x) - 4,
@@ -1864,9 +2168,9 @@
         );
       }
 
-      for (let lane = 0; lane < 4; lane++) {
-        const u = (lane + 0.5) / 4;
-        const p = (t * 1.15 + lane * 0.27) % 1;
+      for (let lane = 0; lane < 5; lane++) {
+        const u = (lane + 0.5) / 5;
+        const p = (t * 1.18 + lane * 0.23) % 1;
         const tx = cfg.topL.x + (cfg.topR.x - cfg.topL.x) * u;
         const ty = cfg.topL.y + (cfg.topR.y - cfg.topL.y) * u;
         const bx = cfg.botL.x + (cfg.botR.x - cfg.botL.x) * u;
@@ -1876,12 +2180,12 @@
         const y1 = ty + (by - ty) * Math.min(1, p + 0.22);
         const x0 = tx + (bx - tx) * Math.max(0, p - 0.22);
         const x1 = tx + (bx - tx) * Math.min(1, p + 0.22);
-        const a = Math.pow(Math.sin(p * Math.PI), 2) * 0.34 * cfg.intensity;
+        const a = Math.pow(Math.sin(p * Math.PI), 1.8) * 0.42 * cfg.intensity;
 
         const sg = ctx.createLinearGradient(x0, y0, x1, y1);
-        sg.addColorStop(0, "rgba(255, 255, 255, 0)");
-        sg.addColorStop(0.5, `rgba(250, 255, 255, ${a.toFixed(3)})`);
-        sg.addColorStop(1, "rgba(255, 255, 255, 0)");
+        sg.addColorStop(0, `rgba(${foamRGB}, 0)`);
+        sg.addColorStop(0.5, `rgba(${foamRGB}, ${a.toFixed(3)})`);
+        sg.addColorStop(1, `rgba(${foamRGB}, 0)`);
         ctx.strokeStyle = sg;
         ctx.lineWidth = 2.6;
         ctx.lineCap = "round";
@@ -1892,39 +2196,62 @@
       }
       ctx.restore();
 
+      // Soft organic billowy plunge-pool foam plume (clustered billowing foam puffs + curved water-spray flicks!)
       ctx.save();
-      const breathe = 0.88 + 0.14 * Math.sin(this.time * 2.6);
-      const mistG = ctx.createRadialGradient(
-        cfg.poolX, cfg.poolY, 1,
-        cfg.poolX, cfg.poolY, cfg.poolRx * breathe
-      );
-      mistG.addColorStop(0, `rgba(248, 254, 255, ${(0.34 * cfg.intensity).toFixed(3)})`);
-      mistG.addColorStop(0.55, `rgba(235, 252, 255, ${(0.14 * cfg.intensity).toFixed(3)})`);
-      mistG.addColorStop(1, "rgba(235, 252, 255, 0)");
-      ctx.fillStyle = mistG;
-      ctx.beginPath();
-      ctx.ellipse(cfg.poolX, cfg.poolY, cfg.poolRx * breathe, cfg.poolRy * breathe, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      for (let r = 0; r < 2; r++) {
-        const rp = (this.time * 0.55 + r * 0.5) % 1;
-        const ra = Math.pow(Math.sin(rp * Math.PI), 1.5) * 0.34 * cfg.intensity;
-        ctx.strokeStyle = `rgba(246, 254, 255, ${ra.toFixed(3)})`;
-        ctx.lineWidth = 1.3;
+      const puffs = [
+        { ox: -0.52, oy:  0.10, r: 0.42, ph: 0.0 },
+        { ox: -0.22, oy: -0.06, r: 0.54, ph: 1.3 },
+        { ox:  0.08, oy:  0.04, r: 0.58, ph: 2.5 },
+        { ox:  0.38, oy: -0.04, r: 0.46, ph: 3.8 },
+        { ox:  0.60, oy:  0.12, r: 0.36, ph: 4.9 }
+      ];
+      for (const pf of puffs) {
+        const swell = 0.88 + 0.16 * Math.sin(this.time * 3.1 + pf.ph);
+        const px = cfg.poolX + pf.ox * cfg.poolRx;
+        const py = cfg.poolY + pf.oy * cfg.poolRy - Math.sin(this.time * 2.4 + pf.ph) * 1.2;
+        const prx = cfg.poolRx * pf.r * swell;
+        const pry = cfg.poolRy * (pf.r * 1.35) * swell;
+        const g = ctx.createRadialGradient(px, py, 0.5, px, py, prx);
+        g.addColorStop(0, `rgba(${foamRGB}, ${(0.42 * cfg.intensity).toFixed(3)})`);
+        g.addColorStop(0.6, `rgba(${foamRGB}, ${(0.18 * cfg.intensity).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${foamRGB}, 0)`);
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.ellipse(
-          cfg.poolX,
-          cfg.poolY + 1,
-          cfg.poolRx * (0.45 + rp * 0.85),
-          cfg.poolRy * (0.45 + rp * 0.85),
-          0, 0, Math.PI * 2
-        );
-        ctx.stroke();
+        ctx.ellipse(px, py, prx, pry, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
+
+      // Curved water-shaped spray flicks arcing outward from the plunge impact (teardrop shapes along velocity!)
+      for (let d = 0; d < 6; d++) {
+        const dp = (this.time * (1.15 + (d % 3) * 0.22) + d * 0.17) % 1;
+        const side = d % 2 === 0 ? 1 : -1;
+        const vx = side * (0.45 + (d % 3) * 0.32) * cfg.poolRx;
+        const peakH = cfg.poolRy * 2.1 + 5.5 + (d % 2) * 3.0;
+        const dx = cfg.poolX + side * cfg.poolRx * 0.18 + vx * dp;
+        const dy = cfg.poolY - 4 * dp * (1 - dp) * peakH;
+        const dvy = -(4 - 8 * dp) * peakH;
+        const ang = Math.atan2(dvy, vx);
+        const da = Math.sin(dp * Math.PI) * 0.68 * cfg.intensity;
+        this.drawWaterDroplet(ctx, dx, dy, ang, 4.8 + (d % 2) * 1.4, 1.35, da, foamRGB);
+      }
+
+      // Broken organic foam ripple arcs gliding away from the plunge pool
+      const rp = (this.time * 0.52) % 1;
+      const ra = Math.pow(Math.sin(rp * Math.PI), 1.45) * 0.34 * cfg.intensity;
+      this.drawOrganicRipple(
+        ctx,
+        cfg.poolX,
+        cfg.poolY + 1.5,
+        cfg.poolRx * (0.55 + rp * 0.78),
+        cfg.poolRy * (0.55 + rp * 0.78),
+        ra,
+        foamRGB,
+        0.7
+      );
       ctx.restore();
     }
 
-    drawSmoothCreek(ctx, m, polyline, count, speed, ribbonSpan, maxW) {
+    drawSmoothCreek(ctx, m, polyline, count, speed, ribbonSpan, maxW, foamRGB = "248, 254, 255") {
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       for (let i = 0; i < count; i++) {
@@ -1937,7 +2264,7 @@
         const s0 = samplePolyline(polyline, pStart);
         const s1 = samplePolyline(polyline, pMid);
         const s2 = samplePolyline(polyline, pEnd);
-        const lane = ((i % 3) - 1) * 0.0085;
+        const lane = ((i % 3) - 1) * 0.008;
         const norm = (s) => {
           const l = Math.hypot(s.dx, s.dy) || 1;
           return {
@@ -1949,11 +2276,11 @@
         const b = norm(s1);
         const c = norm(s2);
 
-        const fade = Math.pow(Math.sin(p * Math.PI), 2);
+        const fade = Math.pow(Math.sin(p * Math.PI), 1.85);
         const softGrad = ctx.createLinearGradient(a.x, a.y, c.x, c.y);
-        softGrad.addColorStop(0, "rgba(225, 252, 255, 0)");
-        softGrad.addColorStop(0.5, `rgba(235, 253, 255, ${(fade * 0.24).toFixed(3)})`);
-        softGrad.addColorStop(1, "rgba(225, 252, 255, 0)");
+        softGrad.addColorStop(0, `rgba(${foamRGB}, 0)`);
+        softGrad.addColorStop(0.5, `rgba(${foamRGB}, ${(fade * 0.26).toFixed(3)})`);
+        softGrad.addColorStop(1, `rgba(${foamRGB}, 0)`);
 
         ctx.strokeStyle = softGrad;
         ctx.lineWidth = maxW;
@@ -1963,11 +2290,11 @@
         ctx.stroke();
 
         const fineGrad = ctx.createLinearGradient(a.x, a.y, c.x, c.y);
-        fineGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
-        fineGrad.addColorStop(0.5, `rgba(250, 255, 255, ${(fade * 0.34).toFixed(3)})`);
-        fineGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        fineGrad.addColorStop(0, `rgba(${foamRGB}, 0)`);
+        fineGrad.addColorStop(0.5, `rgba(${foamRGB}, ${(fade * 0.42).toFixed(3)})`);
+        fineGrad.addColorStop(1, `rgba(${foamRGB}, 0)`);
         ctx.strokeStyle = fineGrad;
-        ctx.lineWidth = 1.3;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.quadraticCurveTo(b.x, b.y, c.x, c.y);
@@ -1982,13 +2309,13 @@
       const lift = (1 - alpha) * 6;
       ctx.globalAlpha = alpha;
 
-      ctx.font = `700 ${Math.round(13.2 * s)}px "Trebuchet MS", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.font = `700 ${Math.round(11.6 * s)}px "Trebuchet MS", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif`;
       const tw = ctx.measureText(label).width;
-      const padX = Math.round(15 * s);
-      const bw = Math.max(Math.round(82 * s), tw + padX * 2);
-      const bh = Math.round(28 * s);
-      const curlW = Math.round(9 * s);
-      const curlDip = Math.round(4.5 * s);
+      const padX = Math.round(11 * s);
+      const bw = Math.max(Math.round(64 * s), tw + padX * 2);
+      const bh = Math.round(23 * s);
+      const curlW = Math.round(7 * s);
+      const curlDip = Math.round(3.6 * s);
 
       // Viewport clamping so curled scroll banner never clips on narrow phones or hides under top HUD bar
       const topbarEl = document.querySelector(".sv-topbar");

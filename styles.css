@@ -7,7 +7,7 @@
   --parchment-deep: #f0d399;
   --parchment-card: #fff6df;
   --ink: #42210b;
-  --ink-muted: #784c2a;
+  --ink-muted: #5c3618;
   --green: #4f9937;
   --green-dark: #326b22;
   --amber: #d98e1e;
@@ -26,6 +26,13 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid #2b1508;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(255, 232, 140, 0.92);
 }
 
 html,
@@ -118,10 +125,11 @@ canvas,
 .sv-salah-clock {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 13px;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
   font-family: var(--font-pixel);
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   color: var(--wood-dark);
   cursor: pointer;
 }
@@ -134,9 +142,10 @@ canvas,
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 13px;
+  min-height: 44px;
+  padding: 6px 12px;
   font-family: var(--font-pixel);
-  font-size: 1.2rem;
+  font-size: 1.18rem;
 }
 
 .sv-journal-mini .sep {
@@ -144,8 +153,10 @@ canvas,
 }
 
 .sv-icon-btn {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   display: grid;
   place-items: center;
   font-size: 1.2rem;
@@ -179,7 +190,9 @@ canvas,
 .sv-slot {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
+  min-height: 48px;
   padding: 8px 14px;
   background: #f5b971;
   border: 3px solid #351d12;
@@ -439,6 +452,11 @@ canvas,
   padding: 0;
   cursor: pointer;
   background: #d8b57c;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .planting-hint-banner {
@@ -478,6 +496,10 @@ canvas,
   background-repeat: repeat;
   background-size: var(--slot-size) var(--slot-size);
   background-position: top center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .plant-row {
@@ -700,15 +722,20 @@ canvas,
 }
 
 .sv-close {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
   background: var(--danger);
   color: #fff8e7;
   border: 3px solid var(--wood-dark);
   border-radius: 4px;
   font-family: var(--font-pixel);
-  font-size: 1.6rem;
-  line-height: 0.8;
+  font-size: 1.7rem;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -721,6 +748,7 @@ canvas,
 }
 
 .sv-tab {
+  min-height: 44px;
   padding: 8px 16px;
   border: 3px solid var(--wood-dark);
   border-bottom: 0;
@@ -743,13 +771,17 @@ canvas,
   overflow-y: auto;
 }
 
-/* ============ BUTTONS & INPUTS ============ */
+/* ============ BUTTONS & INPUTS (WCAG 2.2 AA/AAA Touch Targets & Contrast) ============ */
 .sv-btn,
 .btn-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   font-family: var(--font-pixel);
   font-size: 1.28rem;
   letter-spacing: 0.02em;
-  padding: 7px 14px;
+  padding: 8px 14px;
   border: 3px solid var(--wood-dark);
   border-radius: 4px;
   cursor: pointer;
@@ -785,14 +817,16 @@ canvas,
 }
 
 .sv-btn-danger {
-  background: #d95748;
+  background: #b02a20;
   color: #fff6e6;
-  box-shadow: inset 0 -3px 0 #9c2e22;
+  box-shadow: inset 0 -3px 0 #7a1912;
 }
 
 .btn-mini {
-  font-size: 1.05rem;
-  padding: 3px 10px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.1rem;
+  padding: 6px 12px;
   background: #e6c68a;
   color: var(--wood-dark);
 }
@@ -827,8 +861,9 @@ button:disabled {
 
 .sv-input {
   width: 100%;
+  min-height: 44px;
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: 0.94rem;
   font-weight: 700;
   color: var(--ink);
   background: #fff9ec;
@@ -865,14 +900,20 @@ button:disabled {
 .target-presets {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
-.preset-chip {
+.preset-chip,
+.sv-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   font-family: var(--font-pixel);
-  font-size: 1.2rem;
-  padding: 4px 10px;
+  font-size: 1.22rem;
+  padding: 6px 12px;
   border: 2px solid var(--wood-dark);
   border-radius: 4px;
   background: var(--parchment-card);
@@ -880,9 +921,11 @@ button:disabled {
   cursor: pointer;
 }
 
-.preset-chip.active {
+.preset-chip.active,
+.sv-chip.active {
   background: #67b842;
   color: #17300c;
+  font-weight: 700;
 }
 
 .target-num-input {
@@ -1186,11 +1229,12 @@ button:disabled {
 .badge-next {
   display: inline-block;
   margin-left: 4px;
-  padding: 1px 5px;
-  background: var(--green);
+  padding: 2px 6px;
+  background: #2c681c;
   color: #fff;
   border-radius: 3px;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 800;
 }
 
 .salah-card-time {
@@ -1231,7 +1275,7 @@ button:disabled {
 .salah-alarm-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .salah-alarm-actions {
@@ -1286,15 +1330,17 @@ button:disabled {
 .quran-surah-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .quran-step-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 2px solid var(--wood-dark);
   border-radius: 6px;
@@ -1414,12 +1460,13 @@ button:disabled {
 .quran-bm-jump {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px 4px 9px;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 10px 6px 12px;
   border: 0;
   background: transparent;
   font-family: var(--font-ui);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--wood-dark);
   cursor: pointer;
@@ -1430,18 +1477,20 @@ button:disabled {
 }
 
 .mi-bm-chip {
-  font-size: 0.92rem;
-  color: #c97f10;
+  font-size: 0.96rem;
+  color: #a66406;
 }
 
 .quran-bm-del {
   border: 0;
   border-left: 1px solid rgba(79, 39, 16, 0.25);
   background: transparent;
-  color: #8a3326;
-  font-size: 0.95rem;
+  color: #8a261c;
+  font-size: 1.05rem;
   font-weight: 800;
-  padding: 4px 8px;
+  min-width: 40px;
+  min-height: 44px;
+  padding: 6px 10px;
   cursor: pointer;
   line-height: 1;
 }
@@ -1453,13 +1502,14 @@ button:disabled {
 .quran-primary-btns {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .quran-primary-btns .sv-btn,
 .quran-opts-toggle {
-  padding: 5px 9px;
-  font-size: 0.96rem;
+  min-height: 44px;
+  padding: 7px 11px;
+  font-size: 1rem;
 }
 
 .hide-when-disabled:disabled {
@@ -1520,14 +1570,16 @@ button:disabled {
 .ayah-head-actions {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .btn-bm-ayah {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 3px 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
 }
 
 .btn-bm-ayah .mi-ayah-bm {
@@ -1611,10 +1663,40 @@ button:disabled {
 }
 
 .toggle-check {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 52px;
+  height: 30px;
+  flex-shrink: 0;
+  margin: 7px 0;
+  background: #cbb084;
+  border: 2px solid var(--wood-dark);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.toggle-check::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
   width: 22px;
   height: 22px;
-  accent-color: var(--green);
-  cursor: pointer;
+  border-radius: 50%;
+  background: #fff9ec;
+  border: 2px solid var(--wood-dark);
+  box-shadow: 0 1px 2px rgba(40, 20, 8, 0.35);
+  transition: transform 0.16s ease;
+}
+
+.toggle-check:checked {
+  background: #4f9937;
+}
+
+.toggle-check:checked::after {
+  transform: translateX(22px);
 }
 
 .backup-box {
@@ -1852,31 +1934,44 @@ button:disabled {
   .sv-hud-right {
     justify-content: flex-end;
     flex-wrap: nowrap;
-    gap: 5px;
+    gap: 6px;
   }
 
   .sv-salah-clock,
   .sv-journal-mini {
-    padding: 5px 8px;
-    font-size: 1rem;
+    min-height: 44px;
+    padding: 6px 9px;
+    font-size: 0.98rem;
     min-width: 0;
+    white-space: nowrap;
+  }
+
+  .sv-salah-clock {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .sv-icon-btn {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     flex-shrink: 0;
-    font-size: 1rem;
+    font-size: 1.15rem;
   }
 
-  /* Compact stacked-icon mobile hotbar — fits comfortably down to 320px wide! */
+  /* Compact stacked-icon mobile hotbar — WCAG >= 48px touch targets & clean spacing down to 320px! */
   .sv-hotbar {
     width: calc(100vw - 16px);
     max-width: 420px;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
-    padding: 5px;
-    gap: 5px;
+    padding: 6px;
+    gap: 8px;
     justify-content: space-between;
+  }
+
+  .sv-input {
+    font-size: 16px;
   }
 
   .sv-slot {
