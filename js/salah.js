@@ -340,17 +340,17 @@
     if (statusEl) {
       const activeList = ALARM_PRAYERS.filter((p) => cfg[p]);
       if (!cfg.enabled) {
-        statusEl.textContent = "Turn on for background prayer push alerts (works even when the app is closed!).";
+        statusEl.textContent = "Turn on for automatic daily prayer push alerts.";
       } else if (!activeList.length) {
         statusEl.textContent = "Select at least one prayer below.";
       } else {
         const earlyTxt = cfg.offsetMins ? ` (${cfg.offsetMins}m early)` : "";
         if (pushSyncState === "syncing") {
-          statusEl.textContent = `Connecting background push alerts for ${activeList.join(", ")}...`;
+          statusEl.textContent = `Connecting push alerts for ${activeList.join(", ")}...`;
         } else if (pushSyncState === "active") {
-          statusEl.textContent = `Background push active for ${activeList.join(", ")}${earlyTxt} — alerts ring even when closed!`;
+          statusEl.textContent = `Push alerts active for ${activeList.join(", ")}${earlyTxt}.`;
         } else if (pushSyncState === "ios-needs-install") {
-          statusEl.textContent = `In-app alerts on for ${activeList.join(", ")}. On iPhone, tap Share → Add to Home Screen for alerts when closed.`;
+          statusEl.textContent = `In-app alerts on for ${activeList.join(", ")}. On iPhone, tap Share → Add to Home Screen to enable push alerts.`;
         } else if (pushSyncState === "denied" || ("Notification" in window && Notification.permission === "denied")) {
           statusEl.textContent = `Notifications blocked in phone settings — enable them for background alerts (in-app chime active).`;
         } else if (pushSyncState === "brave-blocked") {

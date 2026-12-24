@@ -168,17 +168,19 @@ canvas,
   background: var(--parchment-card);
 }
 
-/* ============ STARDEW BOTTOM WOODEN HOTBAR (IMAGE 2 COZY SLOTS) ============ */
+/* ============ STARDEW BOTTOM WOODEN HOTBAR (EQUAL-SIZED RESPONSIVE 3-COLUMN SLOTS) ============ */
 .sv-hotbar {
   position: fixed;
   left: 50%;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
   transform: translateX(-50%);
   z-index: 30;
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  width: min(calc(100vw - 16px), 480px);
   gap: 8px;
-  padding: 7px 9px;
+  padding: 7px;
   background: #8f4f24;
   border: 3px solid #351d12;
   box-shadow:
@@ -188,12 +190,15 @@ canvas,
 }
 
 .sv-slot {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 48px;
-  padding: 8px 14px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 52px;
+  gap: 6px;
+  padding: 8px 10px;
   background: #f5b971;
   border: 3px solid #351d12;
   box-shadow:
@@ -201,11 +206,13 @@ canvas,
     inset 0 -3px 0 #d98e45;
   border-radius: 4px;
   font-family: var(--font-pixel);
-  font-size: 1.32rem;
+  font-size: clamp(0.96rem, 2.6vw, 1.28rem);
+  line-height: 1.05;
   letter-spacing: 0.02em;
   color: #351d12;
   cursor: pointer;
   white-space: nowrap;
+  text-align: center;
   transition: transform 0.1s ease, filter 0.1s ease;
 }
 
@@ -544,6 +551,7 @@ canvas,
   left: auto;
   bottom: auto;
   transform: none;
+  width: min(100%, 480px);
   margin: 0 auto;
 }
 
@@ -1960,14 +1968,12 @@ button:disabled {
     font-size: 1.15rem;
   }
 
-  /* Compact stacked-icon mobile hotbar — WCAG >= 48px touch targets & clean spacing down to 320px! */
+  /* Equal-sized stacked-icon mobile hotbar — identical width & height across all 3 slots down to 320px! */
   .sv-hotbar {
-    width: calc(100vw - 16px);
-    max-width: 420px;
+    width: min(calc(100vw - 16px), 420px);
     bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
     padding: 6px;
-    gap: 8px;
-    justify-content: space-between;
+    gap: 7px;
   }
 
   .sv-input {
@@ -1975,17 +1981,15 @@ button:disabled {
   }
 
   .sv-slot {
-    flex: 1 1 0;
-    min-width: 0;
     flex-direction: column;
-    justify-content: center;
-    padding: 6px 4px;
-    min-height: 48px;
-    font-size: 0.96rem;
+    min-height: 56px;
+    padding: 7px 4px;
+    font-size: clamp(0.84rem, 3.4vw, 1.02rem);
     line-height: 1;
-    gap: 2px;
-    white-space: normal;
-    text-align: center;
+    gap: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* Modals fit mobile cleanly with zero horizontal overflow */
@@ -2081,7 +2085,6 @@ button:disabled {
 
 @media (max-width: 720px) {
   .hide-xs { display: none; }
-  .sv-slot { padding: 7px 11px; font-size: 1.15rem; }
   .quran-toolbar { grid-template-columns: 1fr 1fr; }
   .quran-search,
   .quran-voice-picker { grid-column: 1 / -1; }
