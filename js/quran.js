@@ -76,43 +76,74 @@
     return document.getElementById("quran-device-voice")?.value || "";
   }
 
-  function getSortedEnglishVoices() {
+  function makeVoiceKey(v) {
+    return `${v.voiceURI || ""}|${v.name || ""}|${v.lang || ""}`;
+  }
+
+  function isEnglishVoice(v) {
+    const lang = String(v.lang || "").trim();
+    const name = String(v.name || "");
+    return /^en(?:g)?(?:[-_]|$)/i.test(lang) || /\benglish\b/i.test(name);
+  }
+
+  function getAllDeviceVoices() {
     if (!("speechSynthesis" in window)) return [];
     const all = window.speechSynthesis.getVoices() || [];
-    const en = all.filter((v) => /^en(?:[-_]|$)/i.test(v.lang || ""));
     const seen = new Set();
     const unique = [];
-    for (const v of en) {
-      const id = v.voiceURI || v.name;
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
+    for (const v of all) {
+      if (!v || (!v.name && !v.voiceURI)) continue;
+      const key = makeVoiceKey(v);
+      if (seen.has(key)) continue;
+      seen.add(key);
       unique.push(v);
     }
     const score = (v) => {
       const n = v.name || "";
       if (/enhanced|premium|natural|neural/i.test(n)) return 0;
-      if (/siri|google/i.test(n)) return 1;
+      if (/siri|google|samsung/i.test(n)) return 1;
       if (v.default) return 2;
       return 3;
     };
-    unique.sort((a, b) => score(a) - score(b) || (a.name || "").localeCompare(b.name || ""));
-    return unique;
+    const english = unique.filter(isEnglishVoice);
+    const other = unique.filter((v) => !isEnglishVoice(v));
+    english.sort((a, b) => score(a) - score(b) || (a.name || "").localeCompare(b.name || "") || (a.lang || "").localeCompare(b.lang || ""));
+    other.sort((a, b) => (a.lang || "").localeCompare(b.lang || "") || (a.name || "").localeCompare(b.name || ""));
+    return { english, other, total: unique.length };
   }
 
-  function populateDeviceVoices() {
+  let lastVoiceSignature = "";
+
+  function populateDeviceVoices(force = false) {
     const sel = document.getElementById("quran-device-voice");
     if (!sel) return;
+    const { english, other, total } = getAllDeviceVoices();
+    const sig = english.map(makeVoiceKey).join(";") + "||" + other.map(makeVoiceKey).join(";");
+    if (!force && sig === lastVoiceSignature && sel.options.length > 1) return;
+    lastVoiceSignature = sig;
+
     const savedId = appState?.quran?.deviceVoice || sel.value || "";
-    const voices = getSortedEnglishVoices();
-    const opts = [`<option value="">System Default Voice</option>`];
-    for (const v of voices) {
-      const id = v.voiceURI || v.name;
+    const buildOpt = (v) => {
+      const key = makeVoiceKey(v);
       const langTag = v.lang ? ` (${v.lang})` : "";
-      opts.push(`<option value="${escapeHtml(id)}">${escapeHtml(v.name)}${escapeHtml(langTag)}</option>`);
+      const defTag = v.default ? " • Default" : "";
+      return `<option value="${escapeHtml(key)}">${escapeHtml(v.name || v.voiceURI)}${escapeHtml(langTag)}${defTag}</option>`;
+    };
+
+    const parts = [`<option value="">System Default Voice${total ? ` (${total} available)` : ""}</option>`];
+    if (english.length) {
+      parts.push(`<optgroup label="English Voices (${english.length})">${english.map(buildOpt).join("")}</optgroup>`);
     }
-    sel.innerHTML = opts.join("");
-    if (savedId && Array.from(sel.options).some((o) => o.value === savedId)) {
-      sel.value = savedId;
+    if (other.length) {
+      parts.push(`<optgroup label="All Other Device Voices (${other.length})">${other.map(buildOpt).join("")}</optgroup>`);
+    }
+    sel.innerHTML = parts.join("");
+
+    if (savedId) {
+      const match =
+        Array.from(sel.options).find((o) => o.value === savedId) ||
+        Array.from(sel.options).find((o) => o.value.startsWith(`${savedId}|`) || o.value.includes(`|${savedId}|`));
+      sel.value = match ? match.value : "";
     } else {
       sel.value = "";
     }
@@ -488,6 +519,7 @@
     if (!chosenId) return null; // Keep unset so browser/OS respects phone's System Default voice!
     const voices = window.speechSynthesis.getVoices() || [];
     return (
+      voices.find((v) => makeVoiceKey(v) === chosenId) ||
       voices.find((v) => v.voiceURI === chosenId) ||
       voices.find((v) => v.name === chosenId) ||
       null
@@ -760,13 +792,17 @@
     if (translationSelect) translationSelect.value = appState?.quran?.translation || bm?.translation || "en.itani";
     if (modeSelect) modeSelect.value = appState?.quran?.mode || bm?.mode || "arabic";
     if (flowSelect) flowSelect.value = appState?.quran?.flow || bm?.flow || "auto-next";
-    populateDeviceVoices();
+    populateDeviceVoices(true);
     if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = populateDeviceVoices;
-      window.speechSynthesis.addEventListener?.("voiceschanged", populateDeviceVoices);
-      setTimeout(populateDeviceVoices, 200);
-      setTimeout(populateDeviceVoices, 800);
+      const refreshVoices = () => populateDeviceVoices(false);
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+      window.speechSynthesis.addEventListener?.("voiceschanged", refreshVoices);
+      setTimeout(refreshVoices, 200);
+      setTimeout(refreshVoices, 800);
+      setTimeout(refreshVoices, 2000);
     }
+    deviceVoiceSelect?.addEventListener("focus", () => populateDeviceVoices(false));
+    deviceVoiceSelect?.addEventListener("pointerdown", () => populateDeviceVoices(false));
     syncVoiceModeLabels();
     syncSurahNavButtons(getSelectedChapter());
 
