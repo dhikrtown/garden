@@ -59,7 +59,9 @@
         translation: "en.itani",
         deviceVoice: "",
         mode: "arabic",
-        flow: "auto-next"
+        flow: "auto-next",
+        viewMode: "read",
+        speed: 1
       }
     };
   }

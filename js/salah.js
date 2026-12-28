@@ -879,11 +879,206 @@
     document.getElementById("salah-sub-calendar-btn")?.addEventListener("click", () => {
       handleCalendarSubscribe();
     });
+
+    document.getElementById("qibla-live-btn")?.addEventListener("click", () => {
+      enableLiveQiblaCompass();
+    });
+  }
+
+  /* ==================== QIBLA DIRECTION & LIVE COMPASS ==================== */
+  const KAABA_LAT = 21.422487;
+  const KAABA_LNG = 39.826206;
+  let qiblaListenerActive = false;
+  let qiblaWasAligned = false;
+  let qiblaSmoothHeading = null;
+
+  function computeQiblaBearing(lat, lng) {
+    const toRad = (d) => (d * Math.PI) / 180;
+    const phi1 = toRad(lat);
+    const phi2 = toRad(KAABA_LAT);
+    const dLam = toRad(KAABA_LNG - lng);
+    const y = Math.sin(dLam);
+    const x = Math.cos(phi1) * Math.tan(phi2) - Math.sin(phi1) * Math.cos(dLam);
+    return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  }
+
+  function bearingToCardinal(deg) {
+    const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+    return dirs[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+  }
+
+  function getQiblaInfo() {
+    const lat = typeof lastCoords?.latitude === "number"
+      ? lastCoords.latitude
+      : typeof appState?.salah?.cached?.lat === "number"
+        ? appState.salah.cached.lat
+        : FALLBACK_COORDS.latitude;
+    const lng = typeof lastCoords?.longitude === "number"
+      ? lastCoords.longitude
+      : typeof appState?.salah?.cached?.lng === "number"
+        ? appState.salah.cached.lng
+        : FALLBACK_COORDS.longitude;
+    const label = lastCoords?.label || appState?.salah?.cached?.label || lastLocationLabel || FALLBACK_COORDS.label;
+    const bearing = computeQiblaBearing(lat, lng);
+    const rounded = Math.round(bearing) % 360;
+    const distKm = Math.round(distanceKm(lat, lng, KAABA_LAT, KAABA_LNG));
+    return {
+      bearing,
+      rounded,
+      cardinal: bearingToCardinal(bearing),
+      distanceKm: distKm,
+      label,
+      lat,
+      lng
+    };
+  }
+
+  function updateQiblaStaticUI() {
+    const info = getQiblaInfo();
+    const locEl = document.getElementById("qibla-location-meta");
+    const bearEl = document.getElementById("qibla-bearing-text");
+    const distEl = document.getElementById("qibla-distance-text");
+    const needle = document.getElementById("qibla-needle-group");
+    if (locEl) locEl.textContent = `${info.label} → Makkah`;
+    if (bearEl) bearEl.textContent = `${info.rounded}° ${info.cardinal}`;
+    if (distEl) distEl.textContent = `${info.distanceKm.toLocaleString()} km to the Kaaba`;
+    if (needle) needle.setAttribute("transform", `rotate(${info.bearing.toFixed(1)} 120 120)`);
+    return info;
+  }
+
+  function handleCompassOrientation(ev) {
+    let heading = null;
+    if (typeof ev.webkitCompassHeading === "number" && !Number.isNaN(ev.webkitCompassHeading)) {
+      heading = ev.webkitCompassHeading;
+    } else if (typeof ev.alpha === "number" && !Number.isNaN(ev.alpha)) {
+      if (ev.absolute === true || ev.type === "deviceorientationabsolute") {
+        heading = (360 - ev.alpha) % 360;
+      }
+    }
+    if (heading === null) return;
+    const screenAngle = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0) || 0;
+    heading = (heading + screenAngle + 360) % 360;
+
+    // Shortest-arc smoothing so crossing 359° <-> 0° never spins backwards
+    if (qiblaSmoothHeading === null) {
+      qiblaSmoothHeading = heading;
+    } else {
+      let delta = ((heading - qiblaSmoothHeading + 540) % 360) - 180;
+      qiblaSmoothHeading = (qiblaSmoothHeading + delta * 0.25 + 360) % 360;
+    }
+
+    const info = getQiblaInfo();
+    const rose = document.getElementById("qibla-compass-rose");
+    if (rose) {
+      rose.setAttribute("transform", `rotate(${(-qiblaSmoothHeading).toFixed(1)} 120 120)`);
+    }
+
+    const diff = Math.abs((((info.bearing - qiblaSmoothHeading) + 540) % 360) - 180);
+    const aligned = diff <= 7;
+    const dialWrap = document.getElementById("qibla-dial-wrap");
+    const statusEl = document.getElementById("qibla-status-pill");
+    const liveBtn = document.getElementById("qibla-live-btn");
+
+    if (liveBtn) liveBtn.classList.add("hidden");
+    dialWrap?.classList.toggle("is-aligned", aligned);
+    statusEl?.classList.toggle("is-aligned", aligned);
+
+    if (aligned && !qiblaWasAligned) {
+      global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
+    }
+    qiblaWasAligned = aligned;
+
+    if (statusEl) {
+      if (aligned) {
+        statusEl.textContent = "Facing Qibla! May Allah accept your prayer.";
+      } else {
+        const turnDir = (((info.bearing - qiblaSmoothHeading) + 360) % 360) < 180 ? "right" : "left";
+        statusEl.textContent = `Turn ${turnDir} ${Math.round(diff)}° toward the Kaaba`;
+      }
+    }
+  }
+
+  function attachCompassListeners() {
+    if (qiblaListenerActive) return;
+    qiblaListenerActive = true;
+    qiblaSmoothHeading = null;
+    window.addEventListener("deviceorientationabsolute", handleCompassOrientation, true);
+    window.addEventListener("deviceorientation", handleCompassOrientation, true);
+  }
+
+  function closeQiblaModal() {
+    if (qiblaListenerActive) {
+      window.removeEventListener("deviceorientationabsolute", handleCompassOrientation, true);
+      window.removeEventListener("deviceorientation", handleCompassOrientation, true);
+      qiblaListenerActive = false;
+    }
+    qiblaWasAligned = false;
+    qiblaSmoothHeading = null;
+  }
+
+  async function enableLiveQiblaCompass() {
+    const statusEl = document.getElementById("qibla-status-pill");
+    const liveBtn = document.getElementById("qibla-live-btn");
+    global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
+
+    if (typeof window.DeviceOrientationEvent === "undefined") {
+      if (statusEl) statusEl.textContent = "No compass sensor detected — align North (N) using the static dial above.";
+      return;
+    }
+
+    try {
+      if (typeof window.DeviceOrientationEvent.requestPermission === "function") {
+        const perm = await window.DeviceOrientationEvent.requestPermission();
+        if (perm !== "granted") {
+          if (statusEl) statusEl.textContent = "Compass permission denied — use the static North-up bearing above.";
+          return;
+        }
+      }
+      attachCompassListeners();
+      if (liveBtn) liveBtn.classList.add("hidden");
+      if (statusEl) statusEl.textContent = "Live compass active — hold phone flat and rotate gently.";
+    } catch (_) {
+      if (statusEl) statusEl.textContent = "Live compass unavailable here — align North (N) with the static dial above.";
+    }
+  }
+
+  function openQiblaModal() {
+    updateQiblaStaticUI();
+    const dialWrap = document.getElementById("qibla-dial-wrap");
+    const statusEl = document.getElementById("qibla-status-pill");
+    const liveBtn = document.getElementById("qibla-live-btn");
+    const rose = document.getElementById("qibla-compass-rose");
+
+    dialWrap?.classList.remove("is-aligned");
+    statusEl?.classList.remove("is-aligned");
+    if (rose) rose.setAttribute("transform", "rotate(0 120 120)");
+
+    const needsIosPerm = typeof window.DeviceOrientationEvent?.requestPermission === "function";
+    const hasSensorApi = typeof window.DeviceOrientationEvent !== "undefined";
+    const isTouchMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    if (hasSensorApi && isTouchMobile && !needsIosPerm) {
+      // Android phones: auto-start live compass immediately!
+      attachCompassListeners();
+      if (liveBtn) liveBtn.classList.add("hidden");
+      if (statusEl) statusEl.textContent = "Hold phone flat and turn gently to align with Qibla.";
+    } else if (needsIosPerm) {
+      // iOS Safari requires a direct button tap for DeviceOrientationEvent.requestPermission()
+      if (liveBtn) liveBtn.classList.remove("hidden");
+      if (statusEl) statusEl.textContent = "Tap below to turn on your iPhone's live compass.";
+    } else {
+      if (liveBtn) liveBtn.classList.add("hidden");
+      if (statusEl) statusEl.textContent = "Point North (N) up to see your exact Qibla bearing.";
+    }
   }
 
   global.DhikrFarmSalah = {
     initSalahUI,
     setState,
-    loadSalah
+    loadSalah,
+    getQiblaInfo,
+    openQiblaModal,
+    closeQiblaModal
   };
 })(window);

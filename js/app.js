@@ -72,12 +72,14 @@
     document.getElementById(id)?.classList.remove("hidden");
     if (id === "quran-modal") global.DhikrFarmQuran.onOpen();
     if (id === "salah-modal") global.DhikrFarmSalah.loadSalah(state);
+    if (id === "qibla-modal") global.DhikrFarmSalah.openQiblaModal?.();
     if (id === "plant-modal") updatePlantStatsStrip();
   }
 
   function closeModal(id) {
     document.getElementById(id)?.classList.add("hidden");
     if (id === "quran-modal") global.DhikrFarmQuran.onClose();
+    if (id === "qibla-modal") global.DhikrFarmSalah.closeQiblaModal?.();
   }
 
   let dialogueOrder = [];
@@ -714,7 +716,11 @@
       onFieldClick: () => farmHome.goToDestination("grove", "Planting!", () => openPlantModal(false)),
       onFarmhouseClick: () => farmHome.goToDestination("cottage", "Salah Times", () => openModal("salah-modal")),
       onAboutClick: () => farmHome.goToDestination("about", "About", () => openModal("about-modal")),
-      onQuranClick: () => farmHome.goToDestination("quran", "Quran", () => openModal("quran-modal"))
+      onQuranClick: () => farmHome.goToDestination("quran", "Quran", () => openModal("quran-modal")),
+      onQiblaClick: () => {
+        global.DhikrFarmSound?.haptic("light", state.settings?.hapticsEnabled !== false);
+        openModal("qibla-modal");
+      }
     });
     farmHome.setState(state);
 

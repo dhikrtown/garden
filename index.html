@@ -403,17 +403,25 @@
           <div class="btn-group quran-primary-btns">
             <button class="sv-btn sv-btn-green btn-with-icon" id="quran-listen-btn" type="button"><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">play_arrow</span><span>Listen</span></button>
             <button class="sv-btn sv-btn-muted hide-when-disabled" id="quran-next-btn" type="button" disabled>Next Ayah</button>
-            <button class="sv-btn sv-btn-muted" id="quran-stop-btn" type="button">Stop</button>
             <button class="sv-btn sv-btn-amber btn-with-icon" id="quran-save-bm-btn" type="button"><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">bookmark_add</span><span>Bookmark</span></button>
-            <button class="sv-btn sv-btn-muted hide-when-disabled" id="quran-continue-btn" type="button" disabled>Resume</button>
+            <select id="quran-bookmarks-select" class="sv-input quran-bm-select hidden" aria-label="Jump to saved bookmark"></select>
           </div>
-          <button class="sv-btn sv-btn-muted quran-opts-toggle btn-with-icon" id="quran-toggle-options-btn" type="button" aria-expanded="false">
-            <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">tune</span><span>Options</span><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">expand_more</span>
-          </button>
+          <div class="quran-bar-right">
+            <div class="quran-view-switch" role="tablist" aria-label="Quran reading layout">
+              <button class="quran-view-tab active" id="quran-view-read-btn" type="button" role="tab" aria-selected="true">
+                <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">view_agenda</span>
+                <span>Verses</span>
+              </button>
+              <button class="quran-view-tab" id="quran-view-wbw-btn" type="button" role="tab" aria-selected="false">
+                <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">translate</span>
+                <span>Words</span>
+              </button>
+            </div>
+            <button class="sv-btn sv-btn-muted quran-opts-toggle btn-with-icon" id="quran-toggle-options-btn" type="button" aria-expanded="false">
+              <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">tune</span><span>Options</span><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">expand_more</span>
+            </button>
+          </div>
         </div>
-
-        <!-- Multiple Saved Bookmarks Strip (auto-hidden when empty to maximize reading space!) -->
-        <div class="quran-bookmarks-bar hidden" id="quran-bookmarks-bar" aria-label="Saved Quran bookmarks"></div>
 
         <!-- Collapsible Surah, Reciter, English Translation & Playback Options (hidden by default on mobile!) -->
         <div class="quran-options-panel is-collapsed" id="quran-options-panel">
@@ -440,11 +448,16 @@
               <option value="auto">Auto Play (This Surah)</option>
               <option value="perayah">Pause Per Ayah</option>
             </select>
+            <select id="quran-speed" class="sv-input" aria-label="Playback speed">
+              <option value="1">Speed: 1× (Normal)</option>
+              <option value="0.75">Speed: 0.75× (Slow)</option>
+            </select>
             <button class="sv-btn sv-btn-danger quran-clear-bm-span" id="quran-clear-bm-btn" type="button" disabled>Clear All Bookmarks</button>
           </div>
         </div>
 
         <div class="sv-modal-body quran-scroll" id="quran-body"></div>
+        <div class="sv-modal-body quran-wbw-stage hidden" id="quran-wbw-body" aria-live="polite"></div>
       </div>
     </div>
 
@@ -576,6 +589,57 @@
               Please keep the developers and their families in your Duas.
             </p>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ MODAL: QIBLA COMPASS (OPENS WHEN SKY QIBLA IS TAPPED) ============ -->
+    <div class="modal-backdrop hidden" id="qibla-modal" role="dialog" aria-modal="true" aria-labelledby="qibla-title">
+      <div class="sv-modal modal-sm">
+        <div class="sv-modal-head">
+          <div>
+            <h2 id="qibla-title" class="title-with-icon">
+              <span class="material-symbols-rounded mi mi-title mi-mosque" aria-hidden="true">explore</span>
+              <span>Qibla Direction</span>
+            </h2>
+            <p class="modal-sub" id="qibla-location-meta">Toward the Kaaba in Makkah</p>
+          </div>
+          <button class="sv-close" data-close-modal="qibla-modal" type="button" aria-label="Close">×</button>
+        </div>
+
+        <div class="sv-modal-body qibla-body">
+          <div class="qibla-dial-wrap" id="qibla-dial-wrap">
+            <div class="qibla-top-pointer" aria-hidden="true"></div>
+            <svg class="qibla-svg" viewBox="0 0 240 240" role="img" aria-label="Qibla compass dial">
+              <circle cx="120" cy="120" r="112" fill="#fbf0d4" stroke="#4f2710" stroke-width="5" />
+              <circle cx="120" cy="120" r="102" fill="none" stroke="#c8924a" stroke-width="2" stroke-dasharray="3 5" />
+              <g id="qibla-compass-rose" transform="rotate(0 120 120)">
+                <text x="120" y="34" text-anchor="middle" font-size="16" font-weight="800" fill="#b02a20">N</text>
+                <text x="208" y="126" text-anchor="middle" font-size="14" font-weight="800" fill="#5c3618">E</text>
+                <text x="120" y="216" text-anchor="middle" font-size="14" font-weight="800" fill="#5c3618">S</text>
+                <text x="32" y="126" text-anchor="middle" font-size="14" font-weight="800" fill="#5c3618">W</text>
+                <g id="qibla-needle-group" transform="rotate(289 120 120)">
+                  <line x1="120" y1="120" x2="120" y2="48" stroke="#2c681c" stroke-width="5" stroke-linecap="round" />
+                  <polygon points="120,30 110,54 120,48 130,54" fill="#2c681c" />
+                  <rect x="112" y="54" width="16" height="16" rx="2" fill="#231914" stroke="#f0be45" stroke-width="2" />
+                  <line x1="112" y1="59" x2="128" y2="59" stroke="#f0be45" stroke-width="2" />
+                </g>
+              </g>
+              <circle cx="120" cy="120" r="8" fill="#4f2710" stroke="#fcebc4" stroke-width="2.5" />
+            </svg>
+          </div>
+
+          <div class="qibla-readout">
+            <strong id="qibla-bearing-text">289° WNW</strong>
+            <span id="qibla-distance-text">Toward Makkah</span>
+          </div>
+
+          <div class="qibla-status-pill" id="qibla-status-pill">Hold phone flat or align North (N) to find Qibla</div>
+
+          <button class="sv-btn sv-btn-green full-width btn-with-icon" id="qibla-live-btn" type="button">
+            <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">explore</span>
+            <span>Enable Live Compass</span>
+          </button>
         </div>
       </div>
     </div>

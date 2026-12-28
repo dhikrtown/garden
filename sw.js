@@ -1,5 +1,5 @@
 /* Dhikr Farm — Offline-First PWA Service Worker */
-const SHELL_CACHE = "dhikr-farm-shell-v38";
+const SHELL_CACHE = "dhikr-farm-shell-v45";
 const RUNTIME_CACHE = "dhikr-farm-runtime-v1";
 const MAX_RUNTIME_ENTRIES = 60;
 
@@ -114,6 +114,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
+  // Never intercept HTTP Range requests (keeps MP3 word clips & seeking 100% glitch-free on iOS/Android!)
+  if (request.headers.get("range")) return;
 
   const url = new URL(request.url);
 
@@ -178,17 +180,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3. Quran text/audio & Salah times APIs: network-first with offline cache fallback
+  // 3. Quran text/word-by-word & Salah times JSON APIs: network-first with offline cache fallback
+  // (MP3 audio streams bypass SW directly so Range requests & short word clips never cut out!)
   if (
     url.hostname === "api.alquran.cloud" ||
-    url.hostname === "cdn.islamic.network" ||
+    url.hostname === "api.qurancdn.com" ||
     url.hostname === "api.aladhan.com"
   ) {
     event.respondWith(
       caches.open(RUNTIME_CACHE).then((cache) =>
         fetch(request)
           .then((res) => {
-            if (res && res.ok) {
+            if (res && res.status === 200) {
               cache.put(request, res.clone()).then(() => trimRuntimeCache(cache));
             }
             return res;

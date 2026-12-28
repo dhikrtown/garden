@@ -672,6 +672,8 @@
             this.callbacks.onQuranClick();
           } else if (zone.id === "field" && this.callbacks.onFieldClick) {
             this.callbacks.onFieldClick();
+          } else if (zone.id === "qibla" && this.callbacks.onQiblaClick) {
+            this.callbacks.onQiblaClick();
           }
           return;
         }
@@ -1027,6 +1029,9 @@
       // 2.5 Slowly Drifting Storybook Clouds across the upper coastal sky!
       this.drawDriftingClouds(ctx, m, theme);
 
+      // 2.6 Celestial Qibla Compass Emblem floating serenely in the open sky (tap to open Live Compass!)
+      const qiblaHit = this.drawSkyQibla(ctx, m, theme);
+
       // 3. Silky Smooth Flowing Water (coastal bay, surf waves, cliff waterfall, creeks, pond & jumping fishes!)
       this.drawAnimatedWater(ctx, m, theme);
 
@@ -1035,13 +1040,14 @@
         this.drawSwayingMapTrees(ctx, m, terrainImg);
       }
 
-      // 4. Register clickable landmark zones (matched to new placement.svg!)
+      // 4. Register clickable landmark zones (matched to new placement.svg + Sky Qibla emblem!)
       this.zones = [
         { id: "farmhouse", x: m.x + m.w * 0.01, y: m.y + m.h * 0.03, w: m.w * 0.36, h: m.h * 0.19 }, // Coastal Mosque -> Salah Times
         { id: "about",     x: m.x + m.w * 0.70, y: m.y + m.h * 0.30, w: m.w * 0.25, h: m.h * 0.13 }, // Cozy Cottage -> About
         { id: "quran",     x: m.x + m.w * 0.67, y: m.y + m.h * 0.62, w: m.w * 0.30, h: m.h * 0.21 }, // Marble Pavilion -> Quran
         { id: "field",     x: m.x + m.w * 0.01, y: m.y + m.h * 0.54, w: m.w * 0.31, h: m.h * 0.16 }  // Jasmine Pergola -> Plant Dhikr
       ];
+      if (qiblaHit) this.zones.push(qiblaHit);
 
       // 5. Footstep dust puffs, sparkles & click-to-walk target ring on the stone paths (underneath sprites!)
       if (this.walkTarget) {
@@ -1693,6 +1699,133 @@
         ctx.fill();
       }
       ctx.restore();
+    }
+
+    /* ============ CELESTIAL SKY QIBLA COMPASS EMBLEM (TAPPABLE -> LIVE COMPASS!) ============ */
+    drawSkyQibla(ctx, m, theme) {
+      const info = global.DhikrFarmSalah?.getQiblaInfo?.() || { bearing: 289, rounded: 289, cardinal: "WNW" };
+      const topbarEl = document.querySelector(".sv-topbar");
+      const topbarBottom = topbarEl ? topbarEl.getBoundingClientRect().bottom : 52;
+      const horizonY = m.y + m.h * 0.080;
+      const skyH = Math.max(32, horizonY);
+      const isHovered = this.hoveredZone?.id === "qibla";
+      const t = this.time;
+
+      // Place cleanly in open sky — clear of top HUD bar, Mosque dome, and Sun/Moon on every screen size!
+      const isTallSky = m.y > 46;
+      const qx = isTallSky
+        ? m.x + m.w * 0.27
+        : this.width > m.w + 180
+          ? m.x + m.w * 0.44
+          : m.x + m.w * 0.50;
+      const qy = isTallSky
+        ? Math.max(topbarBottom + 24, Math.min(horizonY - 26, topbarBottom + (horizonY - topbarBottom) * 0.45))
+        : this.width > m.w + 180
+          ? Math.max(28, Math.min(horizonY - 18, 34))
+          : Math.max(topbarBottom + 22, horizonY - 10);
+
+      const floatY = Math.sin(t * 1.4) * 1.6;
+      const cy = qy + floatY;
+      const r = isTallSky || skyH > 95 ? 14.5 : 12.5;
+      const label = `Qibla ${info.rounded}° ${info.cardinal}`;
+
+      ctx.save();
+      ctx.font = `700 ${isTallSky ? 11 : 10.2}px "Trebuchet MS", "Segoe UI", -apple-system, sans-serif`;
+      const tw = ctx.measureText(label).width;
+      const pillW = r * 2 + tw + 18;
+      const pillH = Math.max(30, r * 2 + 6);
+      const leftX = Math.max(10, Math.min(this.width - pillW - 10, qx - pillW / 2));
+      const cx = leftX + r + 5;
+
+      // Soft celestial backdrop pill (blends naturally with both bright day sky & starry night sky)
+      const isDarkSky = theme === "night" || theme === "sunset" || theme === "dawn";
+      ctx.fillStyle = isDarkSky
+        ? (isHovered ? "rgba(18, 30, 58, 0.72)" : "rgba(14, 24, 48, 0.56)")
+        : (isHovered ? "rgba(255, 250, 234, 0.90)" : "rgba(255, 248, 228, 0.78)");
+      ctx.strokeStyle = isDarkSky
+        ? (isHovered ? "rgba(255, 228, 138, 0.92)" : "rgba(232, 206, 138, 0.65)")
+        : (isHovered ? "rgba(92, 52, 18, 0.85)" : "rgba(126, 74, 30, 0.55)");
+      ctx.lineWidth = isHovered ? 1.8 : 1.3;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(leftX, cy - pillH / 2, pillW, pillH, pillH / 2);
+      } else {
+        const rr = pillH / 2;
+        const x0 = leftX, y0 = cy - rr, x1 = leftX + pillW, y1 = cy + rr;
+        ctx.moveTo(x0 + rr, y0);
+        ctx.lineTo(x1 - rr, y0);
+        ctx.arcTo(x1, y0, x1, y1, rr);
+        ctx.lineTo(x0 + rr, y1);
+        ctx.arcTo(x0, y1, x0, y0, rr);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // Luminous golden glow behind compass ring
+      const halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, r * 1.35);
+      halo.addColorStop(0, isDarkSky ? "rgba(255, 224, 128, 0.34)" : "rgba(240, 190, 72, 0.28)");
+      halo.addColorStop(1, "rgba(255, 224, 128, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mini compass ring
+      ctx.fillStyle = isDarkSky ? "rgba(25, 38, 70, 0.85)" : "#fff7e2";
+      ctx.strokeStyle = isDarkSky ? "#f5d47a" : "#7c491d";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tiny North tick at top of ring
+      ctx.fillStyle = isDarkSky ? "#ffb3a7" : "#b02a20";
+      ctx.beginPath();
+      ctx.arc(cx, cy - (r - 4.2), 1.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Exact Qibla bearing needle pointing toward Makkah
+      const rad = ((info.bearing - 90) * Math.PI) / 180;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rad);
+      ctx.fillStyle = isDarkSky ? "#ffe07d" : "#2c681c";
+      ctx.beginPath();
+      ctx.moveTo(r - 4.2, 0);
+      ctx.lineTo(-2.5, -3.2);
+      ctx.lineTo(-1.0, 0);
+      ctx.lineTo(-2.5, 3.2);
+      ctx.closePath();
+      ctx.fill();
+      // Tail
+      ctx.fillStyle = isDarkSky ? "rgba(220, 232, 255, 0.55)" : "rgba(124, 73, 29, 0.45)";
+      ctx.beginPath();
+      ctx.moveTo(-(r - 5.2), 0);
+      ctx.lineTo(-1.5, -1.9);
+      ctx.lineTo(-1.5, 1.9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Crisp Qibla degree text
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = isDarkSky ? "#fff5d6" : "#3a1e0a";
+      ctx.fillText(label, cx + r + 4, cy + 0.5);
+      ctx.restore();
+
+      // Generous WCAG >= 44px touch target around the Sky Qibla badge
+      const hitH = Math.max(44, pillH + 10);
+      const hitW = Math.max(48, pillW + 8);
+      return {
+        id: "qibla",
+        x: leftX - 4,
+        y: cy - hitH / 2,
+        w: hitW,
+        h: hitH
+      };
     }
 
     /* ============ SEAMLESS SWAYING MAP TREES & CYPRESSES ============ */
