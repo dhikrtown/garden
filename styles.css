@@ -137,21 +137,8 @@ canvas,
   background: var(--parchment-card);
 }
 
-.sv-journal-mini {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 6px 12px;
-  font-family: var(--font-pixel);
-  font-size: 1.18rem;
-}
-
-.sv-journal-mini .sep {
-  color: var(--wood-light);
-}
-
 .sv-icon-btn {
+  position: relative;
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -165,6 +152,22 @@ canvas,
 
 .sv-icon-btn:hover {
   background: var(--parchment-card);
+}
+
+.sv-notif-btn .mi-bell {
+  color: #8c4f0e;
+}
+
+.sv-notif-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d94126;
+  border: 2px solid var(--parchment);
+  pointer-events: none;
 }
 
 /* ============ STARDEW BOTTOM WOODEN HOTBAR (EQUAL-SIZED RESPONSIVE 3-COLUMN SLOTS) ============ */
@@ -255,16 +258,6 @@ canvas,
   user-select: none;
   flex-shrink: 0;
   -webkit-font-smoothing: antialiased;
-}
-
-.hud-metric {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.hud-metric .mi {
-  font-size: 1.08rem;
 }
 
 .mi-streak {
@@ -1716,8 +1709,8 @@ button:disabled {
 }
 
 .sv-modal-body.quran-scroll.has-ayahs {
-  padding-top: var(--quran-center-pad-top, clamp(80px, 22dvh, 190px));
-  padding-bottom: var(--quran-center-pad-bottom, clamp(100px, 26dvh, 230px));
+  padding-top: 12px;
+  padding-bottom: var(--quran-center-pad-bottom, clamp(96px, 24dvh, 210px));
 }
 
 /* ============ QURAN WORD-BY-WORD SPOTLIGHT MODE (LEFT-TO-RIGHT + 100% SYNCED) ============ */
@@ -2202,11 +2195,581 @@ button:disabled {
   color: #4f3723;
 }
 
+/* ============ DUA & ADHKAR RPG QUEST BOARD + CHECKLIST MODAL ============ */
+.dua-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.dua-bell-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid var(--wood-dark);
+  border-radius: 6px;
+  background: var(--parchment-card);
+  color: var(--wood-dark);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.dua-bell-btn.is-on {
+  background: #d8f0b8;
+  border-color: #356c20;
+  color: #193b0d;
+}
+
+.dua-detail-progress {
+  width: 100%;
+  height: 6px;
+  background: #e2c893;
+  flex-shrink: 0;
+}
+
+.dua-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4f9937, #e0a626);
+  transition: width 0.22s ease;
+}
+
+/* Screen 1: RPG Daily Quest Board (vertical stack, zero horizontal scrolling!) */
+.dua-board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  overscroll-behavior: contain;
+  padding-top: 14px;
+  padding-bottom: 20px;
+}
+
+.dua-ledger-card {
+  padding: 12px 14px;
+  background: linear-gradient(180deg, #f8e9c6 0%, #f1d9a7 100%);
+  border: 2px solid var(--wood-dark);
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.7);
+}
+
+.dua-ledger-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.dua-ledger-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dua-ledger-label {
+  font-family: var(--font-pixel);
+  font-size: 1.06rem;
+  letter-spacing: 0.04em;
+  color: var(--wood-dark);
+}
+
+.dua-ledger-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #ffe39d;
+  border: 1px solid #b57411;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #6d3d00;
+}
+
+.dua-ledger-streak .mi {
+  font-size: 0.9rem;
+  color: #d96b12;
+}
+
+.dua-reset-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(79, 39, 16, 0.11);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--wood-dark);
+}
+
+.dua-reset-clock .mi {
+  font-size: 0.92rem;
+}
+
+.dua-ledger-track {
+  position: relative;
+  width: 100%;
+  height: 24px;
+  border-radius: 999px;
+  background: #6f4e32;
+  border: 2px solid var(--wood-dark);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dua-ledger-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #56a834 0%, #7cc949 100%);
+  transition: width 0.28s ease;
+}
+
+.dua-ledger-bar-text {
+  position: relative;
+  z-index: 1;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fffef5;
+  text-shadow: 0 1px 2px rgba(34, 18, 6, 0.75);
+}
+
+.dua-quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dua-quest-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease, background-color 0.16s ease;
+}
+
+.dua-quest-row:hover {
+  border-color: var(--wood-dark);
+  box-shadow: 0 4px 12px rgba(48, 30, 10, 0.1);
+}
+
+.dua-quest-row:active {
+  transform: scale(0.992);
+}
+
+.dua-quest-row.is-active-now {
+  background: #fff6d0;
+  border-color: var(--wood-dark);
+  box-shadow: 0 0 0 1px var(--wood-dark), 0 4px 12px rgba(48, 30, 10, 0.12);
+}
+
+.dua-quest-row.is-done {
+  background: #eaf8d7;
+  border-color: #46832b;
+}
+
+.dua-quest-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  background: var(--parchment-deep);
+  border: 2px solid var(--wood-mid);
+  color: var(--wood-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dua-quest-icon .mi {
+  font-size: 1.45rem;
+}
+
+.dua-quest-row.is-active-now .dua-quest-icon {
+  background: #ffe08a;
+  border-color: #a1650b;
+  color: #5c3300;
+}
+
+.dua-quest-icon.is-done {
+  background: #58a636;
+  border-color: #255613;
+  color: #fffef5;
+}
+
+.dua-quest-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dua-quest-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.dua-quest-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--wood-dark);
+}
+
+.dua-now-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e59d1c;
+  color: #291502;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.dua-quest-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.dua-quest-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: #dcc18d;
+  border: 1px solid rgba(79, 39, 16, 0.25);
+  overflow: hidden;
+}
+
+.dua-quest-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #52a134, #84cb49);
+  transition: width 0.22s ease;
+}
+
+.dua-quest-count {
+  font-family: var(--font-pixel);
+  font-size: 0.96rem;
+  color: var(--wood-dark);
+  white-space: nowrap;
+}
+
+.dua-quest-go {
+  min-width: 74px;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 1.04rem;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.dua-quest-go.is-progress {
+  background: #f0b940;
+  color: #2c1704;
+}
+
+.dua-quest-go.is-done {
+  background: #d8f0b8;
+  border-color: #356c20;
+  color: #193b0d;
+}
+
+.dua-quest-go .mi {
+  font-size: 1rem;
+}
+
+/* Screen 2: Spacious Dua Checklist */
+.dua-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  overscroll-behavior: contain;
+  padding-top: 12px;
+  padding-bottom: 24px;
+}
+
+.dua-detail-footer {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+
+.dua-card {
+  padding: 12px 14px;
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+
+.dua-card:hover {
+  border-color: var(--wood-dark);
+}
+
+.dua-card:active {
+  transform: scale(0.992);
+}
+
+.dua-card.is-readonly {
+  cursor: default;
+}
+
+.dua-card.is-readonly:hover {
+  border-color: var(--wood-mid);
+}
+
+.dua-card.is-readonly:active {
+  transform: none;
+}
+
+.dua-card.is-done {
+  background: #eaf8d7;
+  border-color: #46832b;
+  box-shadow: 0 3px 10px rgba(45, 92, 22, 0.12);
+}
+
+.dua-card.dua-pulse {
+  animation: duaTapPulse 0.2s ease-out;
+}
+
+@keyframes duaTapPulse {
+  0% { transform: scale(0.988); }
+  100% { transform: scale(1); }
+}
+
+.dua-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.dua-card-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dua-card-num {
+  flex-shrink: 0;
+  min-width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--parchment-deep);
+  border: 2px solid var(--wood-mid);
+  font-family: var(--font-pixel);
+  font-size: 0.98rem;
+  color: var(--wood-dark);
+}
+
+.dua-card-title {
+  margin: 2px 0 0;
+  font-family: var(--font-ui);
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--wood-dark);
+}
+
+.dua-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dua-undo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid var(--wood-mid);
+  border-radius: 6px;
+  background: var(--parchment-deep);
+  color: var(--wood-dark);
+  cursor: pointer;
+}
+
+.dua-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 66px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f5d88b;
+  border: 2px solid var(--wood-dark);
+  font-family: var(--font-pixel);
+  font-size: 1.04rem;
+  color: var(--wood-dark);
+  white-space: nowrap;
+}
+
+.dua-count-pill .mi {
+  font-size: 1.05rem;
+}
+
+.dua-count-pill.is-done {
+  background: #58a636;
+  border-color: #255613;
+  color: #fffef5;
+}
+
+.dua-arabic {
+  font-family: var(--font-arabic);
+  font-size: 1.12rem;
+  line-height: 1.85;
+  text-align: right;
+  color: #2d4620;
+  margin-bottom: 10px;
+  padding-inline: 4px;
+  overflow-wrap: break-word;
+}
+
+.dua-translit {
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  background: #fffdf5;
+  border-left: 4px solid #598f34;
+  border-radius: 4px;
+  font-family: var(--font-ui);
+  font-size: 1.06rem;
+  line-height: 1.66;
+  font-weight: 700;
+  color: #162e10;
+}
+
+.dua-card.is-done .dua-translit {
+  background: #f9fff2;
+}
+
+.dua-translation {
+  margin-top: 4px;
+  font-size: 0.88rem;
+  line-height: 1.58;
+  font-weight: 600;
+  color: #4f3723;
+}
+
+.dua-para-gap {
+  display: block;
+  height: 10px;
+}
+
+.dua-virtue-box {
+  margin-top: 10px;
+  border-top: 1px dashed rgba(122, 68, 32, 0.3);
+  padding-top: 8px;
+}
+
+.dua-virtue-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #5c3a1a;
+  cursor: pointer;
+  list-style: none;
+}
+
+.dua-virtue-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.dua-virtue-toggle .mi {
+  font-size: 1rem;
+  color: #4d7c2c;
+}
+
+.dua-virtue-text {
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(255, 252, 240, 0.8);
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #4a331e;
+}
+
 /* ============ SETTINGS & TOAST ============ */
 .settings-stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.settings-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.settings-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 6px;
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.settings-stat-card .mi {
+  font-size: 1.25rem;
+}
+
+.settings-stat-card strong {
+  font-family: var(--font-pixel);
+  font-size: 1.32rem;
+  line-height: 1.05;
+  color: var(--wood-dark);
+}
+
+.settings-stat-card span:last-child {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
 }
 
 .setting-row {
@@ -2502,16 +3065,12 @@ button:disabled {
     gap: 6px;
   }
 
-  .sv-salah-clock,
-  .sv-journal-mini {
+  .sv-salah-clock {
     min-height: 44px;
     padding: 6px 9px;
     font-size: 0.98rem;
     min-width: 0;
     white-space: nowrap;
-  }
-
-  .sv-salah-clock {
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -2655,6 +3214,7 @@ button:disabled {
 
   .wbw-spotlight-hero {
     width: calc(100% - 20px);
+    min-height: 186px;
     margin: 0 10px;
     padding: 10px 12px 14px;
   }
@@ -2667,12 +3227,46 @@ button:disabled {
     margin: 0 10px;
   }
 
-  .wbw-spotlight-hero {
-    min-height: 186px;
-  }
-
   .planting-count-inline {
     font-size: 1.1rem;
+  }
+
+  .dua-board {
+    gap: 10px;
+    padding-top: 10px;
+  }
+
+  .dua-quest-row {
+    gap: 10px;
+    padding: 10px 11px;
+  }
+
+  .dua-quest-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .dua-quest-icon .mi {
+    font-size: 1.25rem;
+  }
+
+  .dua-quest-title {
+    font-size: 0.92rem;
+  }
+
+  .dua-quest-go {
+    min-width: 64px;
+    padding: 6px 10px;
+    font-size: 0.96rem;
+  }
+
+  .dua-arabic {
+    font-size: 1.04rem;
+  }
+
+  .dua-translit {
+    font-size: 1rem;
+    padding: 8px 10px;
   }
 
   .planting-grid {
@@ -2681,7 +3275,6 @@ button:disabled {
 }
 
 @media (max-width: 720px) {
-  .hide-xs { display: none; }
   .quran-toolbar { grid-template-columns: 1fr 1fr; }
   .quran-search,
   .quran-voice-picker { grid-column: 1 / -1; }
@@ -2712,20 +3305,20 @@ button:disabled {
   position: relative;
   width: min(94vw, 480px);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 14px;
-  padding: 14px 16px 12px 14px;
+  padding: 15px 16px 13px 14px;
   background: linear-gradient(180deg, #fff9ec 0%, #f5e5c2 100%);
   box-shadow: 0 12px 28px rgba(40, 22, 8, 0.34);
   animation: popDialogue 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .char-dialogue-portrait {
-  width: 96px;
+  width: 90px;
   height: auto;
-  max-height: 142px;
+  max-height: 132px;
   object-fit: contain;
-  margin: -34px 0 -4px -4px;
+  margin: -18px 0 -4px -2px;
   filter: drop-shadow(0 4px 8px rgba(45, 25, 10, 0.22));
   flex-shrink: 0;
   user-select: none;
@@ -2737,7 +3330,7 @@ button:disabled {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .char-dialogue-head {
@@ -2750,13 +3343,13 @@ button:disabled {
 
 .char-dialogue-name {
   font-family: var(--font-pixel);
-  font-size: 1.42rem;
+  font-size: 1.38rem;
   line-height: 1;
   color: var(--wood-dark);
 }
 
 .char-dialogue-tag {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   background: #e6f2cf;
   border: 1px solid #7ca84c;
@@ -2768,17 +3361,25 @@ button:disabled {
 
 .char-dialogue-text {
   margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.48;
-  font-weight: 600;
-  color: #241409;
+  font-size: 0.94rem;
+  line-height: 1.54;
+  font-weight: 500;
+  color: #2b180b;
+}
+
+.char-dialogue-source {
+  margin: -2px 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--ink-muted);
 }
 
 .char-dialogue-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 @keyframes fadeInDialogue {

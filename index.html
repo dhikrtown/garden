@@ -64,13 +64,10 @@
           </button>
 
           <div class="sv-hud-right">
-            <div class="sv-box sv-journal-mini">
-              <span class="hud-metric"><span class="material-symbols-rounded mi mi-streak" aria-hidden="true">local_fire_department</span><strong id="hud-streak">0</strong>d</span>
-              <span class="sep">|</span>
-              <span class="hud-metric"><span class="material-symbols-rounded mi mi-leaf" aria-hidden="true">eco</span><strong id="hud-total">0</strong></span>
-              <span class="sep hide-xs">|</span>
-              <span class="hide-xs">Today <strong id="hud-today">0</strong></span>
-            </div>
+            <button class="sv-box sv-icon-btn sv-notif-btn" id="btn-dua-reminders" type="button" title="Dua & Adhkar Reminders" aria-label="Dua and Adhkar Reminders">
+              <span class="material-symbols-rounded mi mi-bell" aria-hidden="true">notifications</span>
+              <span class="sv-notif-dot hidden" id="hud-dua-dot" aria-hidden="true"></span>
+            </button>
 
             <button class="sv-box sv-icon-btn" id="btn-settings" type="button" title="Settings & Backup" aria-label="Settings">
               <span class="material-symbols-rounded mi mi-gear" aria-hidden="true">settings</span>
@@ -90,6 +87,7 @@
               <p class="char-dialogue-text" id="char-dialogue-text">
                 Every dhikr you plant blooms into shade for your garden in Jannah.
               </p>
+              <p class="char-dialogue-source hidden" id="char-dialogue-source"></p>
               <div class="char-dialogue-actions">
                 <button class="sv-btn sv-btn-green btn-with-icon" id="char-dialogue-continue" type="button">
                   <span>Continue</span>
@@ -416,7 +414,6 @@
                 </button>
               </div>
             </div>
-            <p class="modal-sub" id="quran-bookmark-label">No bookmarks saved yet</p>
           </div>
           <button class="sv-close" data-close-modal="quran-modal" type="button" aria-label="Close">×</button>
         </div>
@@ -429,7 +426,7 @@
             </button>
             <div class="quran-head-info">
               <h2 class="title-with-icon"><span class="material-symbols-rounded mi mi-title mi-book" aria-hidden="true">bookmarks</span><span>Bookmarks</span></h2>
-              <p class="modal-sub" id="quran-bookmarks-sub">No bookmarks saved yet</p>
+              <p class="modal-sub" id="quran-bookmarks-sub">Saved ayahs</p>
             </div>
           </div>
           <button class="sv-close" data-close-modal="quran-modal" type="button" aria-label="Close">×</button>
@@ -501,6 +498,57 @@
       </div>
     </div>
 
+    <!-- ============ MODAL: DUA & ADHKAR (RPG DAILY QUEST BOARD — OPENS FROM COZY HOUSE) ============ -->
+    <div class="modal-backdrop hidden" id="dua-modal" role="dialog" aria-modal="true" aria-labelledby="dua-modal-title">
+      <div class="sv-modal modal-xl">
+        <!-- Screen 1 Header: Daily Quest Board -->
+        <div class="sv-modal-head quran-head-compact" id="dua-board-head">
+          <div class="quran-head-info">
+            <h2 id="dua-modal-title" class="title-with-icon">
+              <span class="material-symbols-rounded mi mi-title mi-leaf" aria-hidden="true">prayer_times</span>
+              <span>Dua &amp; Adhkar</span>
+            </h2>
+          </div>
+          <div class="dua-head-actions">
+            <button class="dua-bell-btn" id="dua-reminder-toggle" type="button" aria-pressed="false" title="Turn on Dua Push Reminders" aria-label="Toggle Dua Push Reminders">
+              <span class="material-symbols-rounded mi" aria-hidden="true">notifications_off</span>
+            </button>
+            <button class="sv-close" data-close-modal="dua-modal" type="button" aria-label="Close">×</button>
+          </div>
+        </div>
+
+        <!-- Screen 2 Header: Active Category Checklist -->
+        <div class="sv-modal-head quran-head-compact hidden" id="dua-detail-head">
+          <div class="quran-bm-head-left">
+            <button class="quran-step-btn" id="dua-back-btn" type="button" title="Back to Dua & Adhkar" aria-label="Back to Dua and Adhkar">
+              <span class="material-symbols-rounded mi" aria-hidden="true">arrow_back</span>
+            </button>
+            <div class="quran-head-info">
+              <h2 id="dua-detail-title" class="title-with-icon">Morning Adhkar</h2>
+              <p class="modal-sub" id="dua-detail-sub">0 / 25 done</p>
+            </div>
+          </div>
+          <div class="dua-head-actions">
+            <button class="dua-bell-btn hidden" id="dua-cat-reset-btn" type="button" title="Reset this list" aria-label="Reset progress for this list">
+              <span class="material-symbols-rounded mi" aria-hidden="true">restart_alt</span>
+            </button>
+            <button class="sv-close" data-close-modal="dua-modal" type="button" aria-label="Close">×</button>
+          </div>
+        </div>
+
+        <!-- Slim Progress Bar for Detail Screen -->
+        <div class="dua-detail-progress hidden" id="dua-detail-progress" aria-hidden="true">
+          <div class="dua-progress-fill" id="dua-cat-fill" style="width: 0%"></div>
+        </div>
+
+        <!-- Screen 1 Body: Daily Quest Board (zero horizontal scroll!) -->
+        <div class="sv-modal-body dua-board" id="dua-board-view"></div>
+
+        <!-- Screen 2 Body: Spacious Tap-to-Count Checklist -->
+        <div class="sv-modal-body dua-list hidden" id="dua-list-body"></div>
+      </div>
+    </div>
+
     <!-- ============ MODAL: SETTINGS & BROWSER BACKUP ============ -->
     <div class="modal-backdrop hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
       <div class="sv-modal modal-sm">
@@ -513,6 +561,26 @@
         </div>
 
         <div class="sv-modal-body settings-stack">
+          <div class="settings-stats-strip" aria-label="Garden progress">
+            <div class="settings-stat-card">
+              <span class="material-symbols-rounded mi mi-streak" aria-hidden="true">local_fire_department</span>
+              <strong id="hud-streak">0</strong>
+              <span>Day Streak</span>
+            </div>
+            <div class="settings-stat-card">
+              <span class="material-symbols-rounded mi mi-leaf" aria-hidden="true">eco</span>
+              <strong id="hud-total">0</strong>
+              <span>Total Trees</span>
+            </div>
+            <div class="settings-stat-card">
+              <span class="material-symbols-rounded mi mi-book" aria-hidden="true">today</span>
+              <strong id="hud-today">0</strong>
+              <span>Today</span>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
           <div class="setting-row">
             <div>
               <strong>Farmer Character</strong>
@@ -570,6 +638,19 @@
 
           <div class="divider"></div>
 
+          <div class="setting-row">
+            <div>
+              <strong>About Dhikr Town</strong>
+              <p class="setting-hint">Our Sadaqah Jariya story &amp; mission</p>
+            </div>
+            <button class="sv-btn sv-btn-muted btn-with-icon" id="btn-open-about" type="button">
+              <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">cottage</span>
+              <span>About</span>
+            </button>
+          </div>
+
+          <div class="divider"></div>
+
           <div class="backup-box">
             <strong>Browser Backup</strong>
             <p class="setting-hint">Export or restore your farm, custom dhikrs, and Quran bookmark.</p>
@@ -591,7 +672,7 @@
       </div>
     </div>
 
-    <!-- ============ MODAL: ABOUT DHIKR FARM (OPENS WHEN COZY COTTAGE IS CLICKED) ============ -->
+    <!-- ============ MODAL: ABOUT DHIKR TOWN (OPENS FROM FARM SETTINGS) ============ -->
     <div class="modal-backdrop hidden" id="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-title">
       <div class="sv-modal modal-md">
         <div class="sv-modal-head">
@@ -739,6 +820,8 @@
     <script src="js/planting-field.js"></script>
     <script src="js/salah.js"></script>
     <script src="js/quran.js"></script>
+    <script src="js/dua-data.js"></script>
+    <script src="js/dua.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>

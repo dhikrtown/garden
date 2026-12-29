@@ -15,7 +15,7 @@
     // Upper-Left Coastal Mosque on cliff lawn (Salah Times landmark)
     { id: "mosque", key: "atlas_mosque", nx: 0.1921, ny: 0.2202, hFrac: 0.1897, sortY: 0.205, shadowRx: 0.140, shadowRy: 0.020 },
 
-    // Upper-Right Cozy Cottage on grassy bank (About landmark)
+    // Upper-Right Cozy Cottage on grassy bank (Dua & Adhkar landmark)
     { id: "cottage", key: "atlas_cottage", nx: 0.8223, ny: 0.4208, hFrac: 0.1221, sortY: 0.404, shadowRx: 0.106, shadowRy: 0.017 },
 
     // Wooden Bench & Ornate Street Lamp on right grassy overlook
@@ -400,6 +400,7 @@
       const mapAlias = {
         cottage: "mosqueSteps",
         mosque: "mosqueSteps",
+        dua: "cottageSteps",
         about: "cottageSteps",
         quran: "quranSteps",
         grove: "pergolaSteps",
@@ -408,7 +409,8 @@
       const zoneAlias = {
         cottage: "farmhouse",
         mosque: "farmhouse",
-        about: "about",
+        dua: "dua",
+        about: "dua",
         quran: "quran",
         grove: "field"
       };
@@ -666,8 +668,8 @@
         if (zone) {
           if (zone.id === "farmhouse" && this.callbacks.onFarmhouseClick) {
             this.callbacks.onFarmhouseClick();
-          } else if (zone.id === "about" && this.callbacks.onAboutClick) {
-            this.callbacks.onAboutClick();
+          } else if (zone.id === "dua" && (this.callbacks.onDuaClick || this.callbacks.onAboutClick)) {
+            (this.callbacks.onDuaClick || this.callbacks.onAboutClick)();
           } else if (zone.id === "quran" && this.callbacks.onQuranClick) {
             this.callbacks.onQuranClick();
           } else if (zone.id === "field" && this.callbacks.onFieldClick) {
@@ -1043,7 +1045,7 @@
       // 4. Register clickable landmark zones (matched to new placement.svg + Sky Qibla emblem!)
       this.zones = [
         { id: "farmhouse", x: m.x + m.w * 0.01, y: m.y + m.h * 0.03, w: m.w * 0.36, h: m.h * 0.19 }, // Coastal Mosque -> Salah Times
-        { id: "about",     x: m.x + m.w * 0.70, y: m.y + m.h * 0.30, w: m.w * 0.25, h: m.h * 0.13 }, // Cozy Cottage -> About
+        { id: "dua",       x: m.x + m.w * 0.70, y: m.y + m.h * 0.30, w: m.w * 0.25, h: m.h * 0.13 }, // Cozy Cottage -> Dua & Adhkar
         { id: "quran",     x: m.x + m.w * 0.67, y: m.y + m.h * 0.62, w: m.w * 0.30, h: m.h * 0.21 }, // Marble Pavilion -> Quran
         { id: "field",     x: m.x + m.w * 0.01, y: m.y + m.h * 0.54, w: m.w * 0.31, h: m.h * 0.16 }  // Jasmine Pergola -> Plant Dhikr
       ];
@@ -1099,7 +1101,7 @@
 
       // 7. Fantasy Parchment Scroll Ribbons:
       // - Compact dainty ribbons centered cleanly on each building (never blocking walkways or top HUD!)
-      // - On Mobile/Touch: automatically show Salah Times, Plant Dhikr & Quran (+ About when tapped!)
+      // - On Mobile/Touch: automatically show Salah Times, Dua, Plant Dhikr & Quran
       // - On Desktop: smoothly unfurl on hover/click!
       const isMobile =
         window.innerWidth <= 768 ||
@@ -1107,14 +1109,14 @@
 
       const scrollConfigs = {
         farmhouse: { nx: 0.192, ny: 0.145, label: "Salah Times" },
-        about:     { nx: 0.822, ny: 0.368, label: "About" },
+        dua:       { nx: 0.822, ny: 0.368, label: "Dua" },
         quran:     { nx: 0.822, ny: 0.742, label: "Quran" },
         field:     { nx: 0.163, ny: 0.630, label: "Plant Dhikr" }
       };
       const baseScale = Math.max(0.66, Math.min(0.86, m.w / 540));
 
       if (isMobile) {
-        const autoIds = ["farmhouse", "field", "quran"];
+        const autoIds = ["farmhouse", "dua", "field", "quran"];
         for (const id of autoIds) {
           const sc = scrollConfigs[id];
           const isActive = this.scrollFade.id === id;
@@ -1124,16 +1126,6 @@
             label: sc.label,
             scale: baseScale * (isActive ? 0.96 : 0.88),
             alpha: 1
-          });
-        }
-        if (this.scrollFade.id === "about" && this.scrollFade.alpha > 0.01) {
-          const sc = scrollConfigs.about;
-          this.drawParchmentScrollBanner(ctx, {
-            x: m.x + m.w * sc.nx,
-            y: m.y + m.h * sc.ny,
-            label: sc.label,
-            scale: baseScale * 0.92,
-            alpha: this.scrollFade.alpha
           });
         }
       } else if (this.scrollFade.id && this.scrollFade.alpha > 0.01) {
@@ -1265,7 +1257,7 @@
         (obj.id === "mosque" && (this.hoveredZone?.id === "farmhouse" || this.activeScrollZone === "farmhouse")) ||
         (obj.id === "pavilion" && (this.hoveredZone?.id === "quran" || this.activeScrollZone === "quran")) ||
         (obj.id === "pergola" && (this.hoveredZone?.id === "field" || this.activeScrollZone === "field")) ||
-        (obj.id === "cottage" && (this.hoveredZone?.id === "about" || this.activeScrollZone === "about"));
+        (obj.id === "cottage" && (this.hoveredZone?.id === "dua" || this.activeScrollZone === "dua"));
 
       if (isHoveredBuilding) {
         ctx.filter =

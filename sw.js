@@ -1,5 +1,5 @@
 /* Dhikr Farm — Offline-First PWA Service Worker */
-const SHELL_CACHE = "dhikr-farm-shell-v52";
+const SHELL_CACHE = "dhikr-farm-shell-v66";
 const RUNTIME_CACHE = "dhikr-farm-runtime-v1";
 const PRESERVED_CACHES = new Set([SHELL_CACHE, RUNTIME_CACHE]);
 const MAX_RUNTIME_ENTRIES = 60;
@@ -25,6 +25,8 @@ const PRECACHE_URLS = [
   "./js/planting-field.js",
   "./js/salah.js",
   "./js/quran.js",
+  "./js/dua-data.js",
+  "./js/dua.js",
   "./js/app.js",
   "./assets/Gate.png",
   "./assets/grass.png",
@@ -33,7 +35,7 @@ const PRECACHE_URLS = [
   "./assets/icons/badge-96.png",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
-  "./assets/icons/og-preview.jpg",
+  // Note: og-preview.jpg is intentionally excluded from offline precache (used only by social link crawlers)
   "./assets/processed/terrain_dawn.jpg",
   "./assets/processed/terrain_noon.jpg",
   "./assets/processed/terrain_afternoon.jpg",
@@ -182,7 +184,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3. Quran text/word-by-word, Daniel timings JSON, & Salah times JSON APIs: network-first with offline cache fallback
+  // 3. Quran text/word-by-word, Lewis timings JSON, & Salah times JSON APIs: network-first with offline cache fallback
   // (MP3 / M4A audio streams bypass SW directly so HTTP Range seeking works 100% glitch-free on iOS/Android!)
   if (
     url.hostname === "api.alquran.cloud" ||
@@ -221,6 +223,7 @@ self.addEventListener("push", (event) => {
     icon: iconUrl,
     badge: badgeUrl,
     tag: data.tag || "dhikr-salah-push",
+    data: { open: data.open || "" },
     renotify: true,
     vibrate: [120, 60, 120]
   };
@@ -229,12 +232,21 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const openTarget = event.notification?.data?.open || "";
+  const baseUrl = self.registration.scope || "./";
+  const targetUrl = openTarget ? `${baseUrl}#open=${encodeURIComponent(openTarget)}` : baseUrl;
+
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const client of list) {
-        if ("focus" in client) return client.focus();
+        if ("focus" in client) {
+          if (openTarget) {
+            try { client.postMessage({ type: "DHIKR_OPEN", open: openTarget }); } catch (_) {}
+          }
+          return client.focus();
+        }
       }
-      if (self.clients.openWindow) return self.clients.openWindow(self.registration.scope || "./");
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
     })
   );
 });

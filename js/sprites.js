@@ -46,7 +46,6 @@
     farmer_female_right_1: `${P}sister_right_1.png`,
     farmer_female_right_2: `${P}sister_right_2.png`,
     farmer_female_right_3: `${P}sister_right_3.png`,
-    farmer_female_sit: `${P}sister_sit_1.png`,
     farmer_female_sit_1: `${P}sister_sit_1.png`,
     farmer_female_sit_dua: `${P}sister_sit_dua.png`,
 
@@ -66,7 +65,6 @@
     farmer_male_right_1: `${P}brother_right_1.png`,
     farmer_male_right_2: `${P}brother_right_2.png`,
     farmer_male_right_3: `${P}brother_right_3.png`,
-    farmer_male_sit: `${P}brother_sit_1.png`,
     farmer_male_sit_1: `${P}brother_sit_1.png`,
     farmer_male_sit_dua: `${P}brother_sit_dua.png`,
 
@@ -77,21 +75,37 @@
 
   const images = {};
   const readyState = {};
+  const byPath = {};
 
   function preloadAssets(onUpdate) {
     Object.entries(ASSET_PATHS).forEach(([key, path]) => {
       if (images[key]) return;
-      const img = new Image();
-      readyState[key] = false;
-      img.onload = () => {
-        readyState[key] = true;
-        if (onUpdate) onUpdate(key, img);
-      };
-      img.onerror = () => {
-        readyState[key] = false;
-      };
-      img.src = path;
-      images[key] = img;
+      let shared = byPath[path];
+      if (!shared) {
+        const img = new Image();
+        shared = { img, ready: false, listeners: [] };
+        img.onload = () => {
+          shared.ready = true;
+          shared.listeners.forEach((fn) => fn(img));
+          shared.listeners.length = 0;
+        };
+        img.onerror = () => {
+          shared.ready = false;
+          shared.listeners.length = 0;
+        };
+        img.src = path;
+        byPath[path] = shared;
+      }
+      images[key] = shared.img;
+      readyState[key] = shared.ready;
+      if (shared.ready) {
+        if (onUpdate) onUpdate(key, shared.img);
+      } else {
+        shared.listeners.push((loadedImg) => {
+          readyState[key] = true;
+          if (onUpdate) onUpdate(key, loadedImg);
+        });
+      }
     });
   }
 

@@ -69,6 +69,56 @@
     };
   }
 
+  function getCurrentPrayerPeriod() {
+    const timings = lastTimings || appState?.salah?.cached?.timings || {
+      Fajr: "05:00",
+      Dhuhr: "12:00",
+      Asr: "15:30",
+      Maghrib: "18:00",
+      Isha: "19:30"
+    };
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const ordered = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+    const fmtDate = (d) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+    let currentPrayer = null;
+    let nextPrayer = null;
+    let nextTime = "";
+    for (const name of ordered) {
+      const mins = parseMinutes(timings[name]);
+      if (mins !== null && nowMin >= mins) {
+        currentPrayer = name;
+      } else if (mins !== null && !nextPrayer) {
+        nextPrayer = name;
+        nextTime = toTwelveHour(timings[name]);
+      }
+    }
+
+    if (!currentPrayer) {
+      const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      return {
+        prayer: "Isha",
+        slotKey: `${fmtDate(yest)}:Isha`,
+        nextPrayer: "Fajr",
+        nextTime: toTwelveHour(timings.Fajr)
+      };
+    }
+
+    if (!nextPrayer) {
+      nextPrayer = "Fajr";
+      nextTime = toTwelveHour(timings.Fajr);
+    }
+
+    return {
+      prayer: currentPrayer,
+      slotKey: `${fmtDate(now)}:${currentPrayer}`,
+      nextPrayer,
+      nextTime
+    };
+  }
+
   function formatCountdown(mins) {
     const h = Math.floor(mins / 60);
     const m = mins % 60;
@@ -234,8 +284,8 @@
       clearInterval(countdownTimer);
       countdownTimer = setInterval(updateNextBanner, 30000);
       startAlarmScheduler();
-      // Keep background Web Push location in sync automatically when alarms are enabled
-      if (getAlarmConfig().enabled) {
+      // Keep background Web Push location in sync automatically when Salah or Dua push is enabled
+      if (getAlarmConfig().enabled || appState?.dua?.reminderEnabled) {
         syncWebPushSubscription(false).catch(() => {});
       }
     } catch (err) {
@@ -431,9 +481,12 @@
   async function syncWebPushSubscription(requestPerm = false) {
     const cfg = getAlarmConfig();
     const activePrayers = ALARM_PRAYERS.filter((p) => cfg[p]);
-    if (!cfg.enabled || !activePrayers.length) {
+    const salahOn = Boolean(cfg.enabled && activePrayers.length);
+    const duaOn = Boolean(appState?.dua?.reminderEnabled);
+
+    if (!salahOn && !duaOn) {
       await unsubscribeWebPush();
-      return null;
+      return { sub: null, state: "idle" };
     }
 
     const ua = navigator.userAgent || "";
@@ -441,28 +494,28 @@
     if (isIos && !isStandalonePwa()) {
       pushSyncState = "ios-needs-install";
       syncAlarmUI();
-      return null;
+      return { sub: null, state: pushSyncState };
     }
 
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
       pushSyncState = "unsupported";
       syncAlarmUI();
-      return null;
+      return { sub: null, state: pushSyncState };
     }
 
     if (Notification.permission === "denied") {
       pushSyncState = "denied";
       syncAlarmUI();
-      return null;
+      return { sub: null, state: pushSyncState };
     }
 
     if (Notification.permission === "default") {
-      if (!requestPerm) return null;
+      if (!requestPerm) return { sub: null, state: "idle" };
       const perm = await Notification.requestPermission();
       if (perm !== "granted") {
         pushSyncState = "denied";
         syncAlarmUI();
-        return null;
+        return { sub: null, state: pushSyncState };
       }
     }
 
@@ -491,7 +544,9 @@
         label: coords.label || lastLocationLabel,
         method: appState?.salah?.method || 3,
         offsetMins: Number(cfg.offsetMins) || 0,
-        prayers: activePrayers
+        prayers: salahOn ? activePrayers : [],
+        salahEnabled: salahOn,
+        duaEnabled: duaOn
       };
 
       const res = await fetch(`${origin}/push/subscribe`, {
@@ -503,7 +558,7 @@
 
       pushSyncState = "active";
       syncAlarmUI();
-      return sub;
+      return { sub, state: "active" };
     } catch (err) {
       console.warn("Web Push sync failed:", err);
       const isBrave = Boolean(navigator.brave);
@@ -513,7 +568,7 @@
         pushSyncState = "error";
       }
       syncAlarmUI();
-      return null;
+      return { sub: null, state: pushSyncState };
     }
   }
 
@@ -539,7 +594,8 @@
     const cfg = getAlarmConfig();
     if (!cfg.enabled) return;
     try {
-      const sub = (await getExistingPushSubscription()) || (await syncWebPushSubscription(true));
+      const existing = await getExistingPushSubscription();
+      const sub = existing || (await syncWebPushSubscription(true))?.sub;
       if (!sub) return;
       const origin = CUSTOM_WEBCAL_ORIGIN.replace(/\/+$/, "");
       const res = await fetch(`${origin}/push/test`, {
@@ -562,8 +618,6 @@
       console.warn("Push test failed:", err);
     }
   }
-
-  const WEBCAL_EVENT_INDEX = { Fajr: 0, Dhuhr: 2, Asr: 3, Maghrib: 4, Isha: 5 };
 
   async function resolveCurrentCoords() {
     if (lastCoords && typeof lastCoords.latitude === "number" && typeof lastCoords.longitude === "number") {
@@ -603,33 +657,20 @@
     const offset = Math.max(0, Number(cfg.offsetMins) || 0);
     const label = coords.label || lastLocationLabel;
 
-    let httpsUrl;
-    if (CUSTOM_WEBCAL_ORIGIN) {
-      const origin = CUSTOM_WEBCAL_ORIGIN.replace(/\/+$/, "");
-      const params = new URLSearchParams({
-        lat: Number(coords.latitude).toFixed(4),
-        lng: Number(coords.longitude).toFixed(4),
-        method: String(method),
-        alarm: String(offset),
-        prayers: activePrayers.join(","),
-        label: label.split(",")[0].trim()
-      });
-      if (appState?.salah?.mode === "manual" && appState.salah.city && appState.salah.country) {
-        params.set("city", appState.salah.city);
-        params.set("country", appState.salah.country);
-      }
-      httpsUrl = `${origin}/salah.ics?${params.toString()}`;
-    } else {
-      const eventsParam = activePrayers.map((p) => WEBCAL_EVENT_INDEX[p]).join(",");
-      const params = new URLSearchParams({
-        latitude: Number(coords.latitude).toFixed(4),
-        longitude: Number(coords.longitude).toFixed(4),
-        method: String(method),
-        alarm: String(offset),
-        events: eventsParam
-      });
-      httpsUrl = `https://pray.ahmedelywa.com/api/prayer-times.ics?${params.toString()}`;
+    const origin = CUSTOM_WEBCAL_ORIGIN.replace(/\/+$/, "");
+    const params = new URLSearchParams({
+      lat: Number(coords.latitude).toFixed(4),
+      lng: Number(coords.longitude).toFixed(4),
+      method: String(method),
+      alarm: String(offset),
+      prayers: activePrayers.join(","),
+      label: label.split(",")[0].trim()
+    });
+    if (appState?.salah?.mode === "manual" && appState.salah.city && appState.salah.country) {
+      params.set("city", appState.salah.city);
+      params.set("country", appState.salah.country);
     }
+    const httpsUrl = `${origin}/salah.ics?${params.toString()}`;
 
     return {
       webcal: httpsUrl.replace(/^https?:\/\//i, "webcal://"),
@@ -858,7 +899,7 @@
         startAlarmScheduler();
         await syncWebPushSubscription(true);
       } else {
-        await unsubscribeWebPush();
+        await syncWebPushSubscription(false);
       }
     });
 
@@ -1242,6 +1283,9 @@
     initSalahUI,
     setState,
     loadSalah,
+    getCurrentPrayerPeriod,
+    syncWebPushSubscription,
+    getPushSyncState: () => pushSyncState,
     getQiblaInfo,
     openQiblaModal,
     closeQiblaModal

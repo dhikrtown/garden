@@ -71,9 +71,11 @@
   function openModal(id) {
     document.getElementById(id)?.classList.remove("hidden");
     if (id === "quran-modal") global.DhikrFarmQuran.onOpen();
+    if (id === "dua-modal") global.DhikrFarmDua?.onOpen();
     if (id === "salah-modal") global.DhikrFarmSalah.loadSalah(state);
     if (id === "qibla-modal") global.DhikrFarmSalah.openQiblaModal?.();
     if (id === "plant-modal") updatePlantStatsStrip();
+    if (id === "settings-modal") updateHUD();
   }
 
   function closeModal(id) {
@@ -211,114 +213,171 @@
     if (dailyReminders?.hadith) {
       items.push({ tag: "Daily Hadith", text: dailyReminders.hadith });
     }
+    const duaSummary = global.DhikrFarmDua?.getDailyReminderSummary?.(state);
+    if (duaSummary) {
+      items.push({
+        tag: `${duaSummary.windowLabel} Reminder`,
+        text: duaSummary.promptText
+      });
+    }
 
     items.push(
-      // Prayer Reminder (live when Salah times loaded!)
       {
         tag: "Prayer Reminder",
         text: hasLiveSalah
-          ? `Next prayer: ${nextSalahText}. Making wudu a little early brings calm and focus to your Salah.`
-          : "Guard your five daily prayers—Salah is the cool comfort of the eyes and the first deed asked about on the Day of Judgment."
-      },
-      // Short Verified Sunnah
-      {
-        tag: "Sunnah",
-        text: "Say 'Bismillah' before eating, eat with your right hand, and eat from what is closest to you. (Sahih al-Bukhari 5376)"
+          ? `Next prayer is ${nextSalahText}. Making wudu a little early brings calm to your Salah.`
+          : "Guard your five daily prayers — Salah brings peace to the heart and light to your day."
       },
       {
         tag: "Sunnah",
-        text: "Smiling at your brother or sister is an act of charity (Sadaqah). (Jami' at-Tirmidhi 1956)"
+        text: "Say 'Bismillah' before eating, eat with your right hand, and eat from what is nearest to you.",
+        source: "Sahih al-Bukhari 5376"
       },
       {
         tag: "Sunnah",
-        text: "Say 'Alhamdulillah' after eating or drinking—Allah is pleased with the servant who praises Him for every meal. (Sahih Muslim 2734)"
+        text: "Smiling at your brother or sister is an act of charity (Sadaqah).",
+        source: "Jami' at-Tirmidhi 1956"
       },
       {
         tag: "Sunnah",
-        text: "Spread the greeting of peace—Assalamu Alaikum—to those you know and those you do not know. (Sahih al-Bukhari 12)"
+        text: "Say 'Alhamdulillah' after eating or drinking — Allah is pleased with the servant who praises Him for every meal.",
+        source: "Sahih Muslim 2734"
       },
       {
         tag: "Sunnah",
-        text: "Recite Ayat al-Kursi before going to sleep—a guardian from Allah will protect you through the night. (Sahih al-Bukhari 2311)"
+        text: "Spread the greeting of peace — Assalamu Alaikum — to those you know and those you do not know.",
+        source: "Sahih al-Bukhari 12"
       },
       {
         tag: "Sunnah",
-        text: "Start daily actions like wearing shoes, combing hair, and purifying yourself with the right side. (Sahih al-Bukhari 168)"
-      },
-      // 5 Pillars of Islam (Sahih al-Bukhari 8)
-      {
-        tag: "5 Pillars of Islam",
-        text: "Pillar 1 — Shahadah: Testifying that there is no deity worthy of worship except Allah, and Muhammad (peace be upon him) is His Messenger."
+        text: "Recite Ayat al-Kursi before sleep for Allah's protection through the night.",
+        source: "Sahih al-Bukhari 2311"
       },
       {
-        tag: "5 Pillars of Islam",
-        text: "Pillar 2 — Salah: Establishing the five daily prayers (Fajr, Dhuhr, Asr, Maghrib, and Isha) at their appointed times."
+        tag: "Sunnah",
+        text: "Begin daily actions like wearing shoes, combing hair, and making wudu with the right side.",
+        source: "Sahih al-Bukhari 168"
       },
       {
-        tag: "5 Pillars of Islam",
-        text: "Pillar 3 — Zakah: Giving obligatory charity from eligible wealth to purify it and support those in need."
+        tag: "5 Pillars",
+        text: "Shahadah — Testifying there is no deity worthy of worship except Allah, and Muhammad ﷺ is His Messenger.",
+        source: "Pillar 1 of Islam"
       },
       {
-        tag: "5 Pillars of Islam",
-        text: "Pillar 4 — Sawm: Fasting the blessed month of Ramadan from dawn (Fajr) until sunset (Maghrib)."
+        tag: "5 Pillars",
+        text: "Salah — Establishing the five daily prayers (Fajr, Dhuhr, Asr, Maghrib, and Isha) on time.",
+        source: "Pillar 2 of Islam"
       },
       {
-        tag: "5 Pillars of Islam",
-        text: "Pillar 5 — Hajj: Making the pilgrimage to the Sacred House (Ka'bah) in Makkah once in a lifetime if able."
-      },
-      // Verified "Did You Know?"
-      {
-        tag: "Did You Know?",
-        text: "The Quran has 114 surahs. The longest is Surah Al-Baqarah (286 ayahs) and the shortest is Surah Al-Kawthar (3 ayahs)."
+        tag: "5 Pillars",
+        text: "Zakah — Giving obligatory charity from eligible wealth to purify it and help those in need.",
+        source: "Pillar 3 of Islam"
       },
       {
-        tag: "Did You Know?",
-        text: "Every surah in the Quran begins with 'Bismillahir-Rahmanir-Rahim' except Surah At-Tawbah (Surah 9)."
+        tag: "5 Pillars",
+        text: "Sawm — Fasting the blessed month of Ramadan from dawn (Fajr) until sunset (Maghrib).",
+        source: "Pillar 4 of Islam"
       },
       {
-        tag: "Did You Know?",
-        text: "The very first word revealed to Prophet Muhammad (peace be upon him) in Cave Hira was 'Iqra' — 'Read!' (Surah Al-'Alaq 96:1)."
+        tag: "5 Pillars",
+        text: "Hajj — Making the pilgrimage to the Ka'bah in Makkah once in a lifetime if able.",
+        source: "Pillar 5 of Islam"
       },
       {
         tag: "Did You Know?",
-        text: "'SubhanAllahi wa bihamdihi, SubhanAllahil-'Azim' is light on the tongue, heavy on the Scale, and beloved to Allah. (Sahih al-Bukhari 6406)"
+        text: "The Quran has 114 surahs — the longest is Al-Baqarah (286 ayahs) and the shortest is Al-Kawthar (3 ayahs)."
       },
       {
         tag: "Did You Know?",
-        text: "Whoever says 'SubhanAllahi wa bihamdihi' 100 times in a day has their minor sins forgiven, even if like sea foam. (Sahih al-Bukhari 6405)"
+        text: "Every surah begins with 'Bismillahir-Rahmanir-Rahim' except Surah At-Tawbah (Surah 9)."
       },
       {
         tag: "Did You Know?",
-        text: "Reciting even one letter of the Quran earns a good deed, and each good deed is multiplied tenfold. (Jami' at-Tirmidhi 2910)"
+        text: "The very first word revealed to Prophet Muhammad ﷺ in Cave Hira was 'Iqra' — Read!",
+        source: "Surah Al-'Alaq 96:1"
       },
-      // Gentle Reminders
+      {
+        tag: "Did You Know?",
+        text: "'SubhanAllahi wa bihamdihi, SubhanAllahil-'Azim' is light on the tongue, heavy on the Scale, and beloved to Allah.",
+        source: "Sahih al-Bukhari 6406"
+      },
+      {
+        tag: "Did You Know?",
+        text: "Saying 'SubhanAllahi wa bihamdihi' 100 times a day forgives minor sins, even if like sea foam.",
+        source: "Sahih al-Bukhari 6405"
+      },
+      {
+        tag: "Did You Know?",
+        text: "Every letter recited from the Quran earns a good deed multiplied tenfold.",
+        source: "Jami' at-Tirmidhi 2910"
+      },
       {
         tag: "Reminder",
-        text: "\"Verily, in the remembrance of Allah do hearts find rest.\" — Surah Ar-Ra'd (13:28)"
+        text: "“Verily, in the remembrance of Allah do hearts find rest.”",
+        source: "Surah Ar-Ra'd 13:28"
       },
       {
         tag: "Reminder",
-        text: "The most beloved deeds to Allah are those done consistently, even if they are small. (Sahih al-Bukhari 6464)"
+        text: "The most beloved deeds to Allah are those done consistently, even if small.",
+        source: "Sahih al-Bukhari 6464"
       },
       {
         tag: "Reminder",
-        text: "Whoever says 'SubhanAllahi al-'Azim wa bihamdihi' has a date palm planted for them in Paradise. (Jami' at-Tirmidhi 3464)"
+        text: "Whoever says 'SubhanAllahi al-'Azim wa bihamdihi' has a date palm planted for them in Paradise.",
+        source: "Jami' at-Tirmidhi 3464"
       },
       {
         tag: "Garden Update",
         text: total > 0
-          ? `MashAllah! You have planted ${total} remembrance tree${total === 1 ? "" : "s"} so far${today ? ` (${today} today)` : ""}. May Allah accept every one.`
-          : "Welcome to your peaceful Dhikr Garden! Tap Plant Dhikr below to sow your first tree of remembrance."
+          ? `MashaAllah! ${total.toLocaleString()} remembrance tree${total === 1 ? "" : "s"} planted so far${today ? ` (${today.toLocaleString()} today)` : ""}.`
+          : "Welcome to your Dhikr Garden! Tap Plant Dhikr below to sow your first tree."
       }
     );
     return items;
+  }
+
+  function splitDialogueSource(item) {
+    let text = String(item?.text || "").trim();
+    let source = String(item?.source || "").trim();
+    if (!source) {
+      const dashM = text.match(/\s+[—–-]\s+(Surah [^\n]+)$/);
+      if (dashM) {
+        source = dashM[1].trim();
+        text = text.slice(0, dashM.index).trim();
+      } else {
+        const parenM = text.match(/\s+\(((?:Sahih|Jami'|Sunan|Surah|Al-)[^()]{3,60})\)\s*$/);
+        if (parenM) {
+          source = parenM[1].trim();
+          text = text.slice(0, parenM.index).trim();
+        }
+      }
+    }
+    if (text.length > 220) {
+      text = text.slice(0, 217).replace(/\s+\S*$/, "") + "…";
+    }
+    return { text, source };
+  }
+
+  function applyCharacterDialogue(item) {
+    const tagEl = document.getElementById("char-dialogue-tag");
+    const nameEl = document.getElementById("char-dialogue-name");
+    const textEl = document.getElementById("char-dialogue-text");
+    const srcEl = document.getElementById("char-dialogue-source");
+    const { text, source } = splitDialogueSource(item);
+
+    if (nameEl) nameEl.textContent = "Assalamu Alaikum!";
+    if (tagEl) tagEl.textContent = item?.tag || "Reminder";
+    if (textEl) textEl.textContent = text;
+    if (srcEl) {
+      srcEl.textContent = source;
+      srcEl.classList.toggle("hidden", !source);
+    }
   }
 
   function showNextCharacterSaying() {
     const items = buildVerifiedSayings();
     if (!dialogueOrder.length || dialoguePos >= dialogueOrder.length) {
       dialogueOrder = items.map((_, i) => i);
-      // Light Fisher-Yates shuffle so every visit feels fresh without repeats
       for (let i = dialogueOrder.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [dialogueOrder[i], dialogueOrder[j]] = [dialogueOrder[j], dialogueOrder[i]];
@@ -327,43 +386,24 @@
     }
     const item = items[dialogueOrder[dialoguePos % dialogueOrder.length]] || items[0];
     dialoguePos += 1;
-
-    const tagEl = document.getElementById("char-dialogue-tag");
-    const nameEl = document.getElementById("char-dialogue-name");
-    const textEl = document.getElementById("char-dialogue-text");
-    if (nameEl) nameEl.textContent = "Assalamu Alaikum!";
-    if (tagEl) tagEl.textContent = item.tag;
-    if (textEl) textEl.textContent = item.text;
+    applyCharacterDialogue(item);
   }
 
   function buildRecordAnnouncement() {
     const total = state.stats?.totalPlanted || 0;
     const today = state.stats?.todayCount || 0;
     const streak = state.stats?.streak || 0;
-    const bestStreak = state.stats?.bestStreak || 0;
-
-    let topName = "";
-    let topCount = 0;
-    const allDhikrs = global.DhikrFarmStore.getAllDhikrs(state);
-    for (const d of allDhikrs) {
-      const c = global.DhikrFarmStore.getDhikrCount(state, d.id);
-      if (c > topCount) {
-        topCount = c;
-        topName = d.name;
-      }
-    }
 
     if (total > 0) {
-      const topNote = topName ? ` Most planted: ${topName} (${topCount.toLocaleString()}).` : "";
       return {
         tag: "Your Record",
-        text: `Welcome back! You have planted ${total.toLocaleString()} tree${total === 1 ? "" : "s"} in total (${today.toLocaleString()} today), with a ${streak}-day streak and a best streak of ${bestStreak} day${bestStreak === 1 ? "" : "s"}.${topNote}`
+        text: `Welcome back! ${total.toLocaleString()} tree${total === 1 ? "" : "s"} planted (${today.toLocaleString()} today) • ${streak}-day streak.`
       };
     }
 
     return {
-      tag: "Your Record",
-      text: "Welcome to your Dhikr Garden! Your record starts today at 0 trees — tap Plant Dhikr below to sow your very first tree of remembrance."
+      tag: "Welcome",
+      text: "Welcome to your Dhikr Garden! Tap Plant Dhikr below to sow your first tree."
     };
   }
 
@@ -380,12 +420,7 @@
     }
 
     if (customEntry) {
-      const tagEl = document.getElementById("char-dialogue-tag");
-      const nameEl = document.getElementById("char-dialogue-name");
-      const textEl = document.getElementById("char-dialogue-text");
-      if (nameEl) nameEl.textContent = "Assalamu Alaikum!";
-      if (tagEl) tagEl.textContent = customEntry.tag || "Your Record";
-      if (textEl) textEl.textContent = customEntry.text || "";
+      applyCharacterDialogue(customEntry);
     } else {
       showNextCharacterSaying();
     }
@@ -413,7 +448,7 @@
 
   function closeAllModals() {
     closeCharacterDialogue();
-    ["plant-modal", "harvest-modal", "salah-modal", "quran-modal", "settings-modal", "about-modal", "qibla-modal"].forEach(closeModal);
+    ["plant-modal", "harvest-modal", "salah-modal", "quran-modal", "dua-modal", "settings-modal", "about-modal", "qibla-modal"].forEach(closeModal);
   }
 
   /* ============ PLANT DHIKR MODAL (PRE-ADDED LIST + CUSTOM) ============ */
@@ -645,6 +680,12 @@
       global.DhikrFarmStore.saveState(state);
     });
 
+    document.getElementById("btn-open-about")?.addEventListener("click", () => {
+      global.DhikrFarmSound?.haptic("light", state.settings?.hapticsEnabled !== false);
+      closeModal("settings-modal");
+      openModal("about-modal");
+    });
+
     document.getElementById("btn-export-json").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -668,6 +709,7 @@
           state = global.DhikrFarmStore.loadState();
           farmHome.setState(state);
           global.DhikrFarmQuran.setState(state);
+          global.DhikrFarmDua?.setState(state);
           global.DhikrFarmSalah.setState(state);
           syncSettingsControls();
           updateHUD();
@@ -689,6 +731,7 @@
       state = global.DhikrFarmStore.loadState();
       farmHome.setState(state);
       global.DhikrFarmQuran.setState(state);
+      global.DhikrFarmDua?.setState(state);
       global.DhikrFarmSalah.setState(state);
       syncSettingsControls();
       global.DhikrPlantingField.stopSession();
@@ -715,7 +758,7 @@
       onCharacterClick: () => openCharacterDialogue(),
       onFieldClick: () => farmHome.goToDestination("grove", "Planting!", () => openPlantModal(false)),
       onFarmhouseClick: () => farmHome.goToDestination("cottage", "Salah Times", () => openModal("salah-modal")),
-      onAboutClick: () => farmHome.goToDestination("about", "About", () => openModal("about-modal")),
+      onDuaClick: () => farmHome.goToDestination("dua", "Dua & Adhkar", () => openModal("dua-modal")),
       onQuranClick: () => farmHome.goToDestination("quran", "Quran", () => openModal("quran-modal")),
       onQiblaClick: () => {
         global.DhikrFarmSound?.haptic("light", state.settings?.hapticsEnabled !== false);
@@ -748,6 +791,10 @@
     document.getElementById("dock-quran").addEventListener("click", () => {
       tapHaptic();
       farmHome.goToDestination("quran", "Quran", () => openModal("quran-modal"));
+    });
+    document.getElementById("btn-dua-reminders")?.addEventListener("click", () => {
+      tapHaptic();
+      openModal("dua-modal");
     });
     document.getElementById("btn-settings").addEventListener("click", () => {
       tapHaptic();
@@ -829,6 +876,9 @@
         if (global.DhikrFarmQuran?.closeBookmarksIfOpen?.()) {
           return;
         }
+        if (global.DhikrFarmDua?.closeDetailIfOpen?.()) {
+          return;
+        }
         closeAllModals();
         return;
       }
@@ -844,10 +894,38 @@
     initPWA();
     global.DhikrFarmSalah.initSalahUI(state);
     global.DhikrFarmQuran.initQuranUI(state);
+    global.DhikrFarmDua?.initDuaUI(state);
     updateHUD();
 
-    // Show First-Session Character Picker if user hasn't chosen yet; otherwise announce session record right away!
-    if (!state.character?.chosen && window.location.hash !== "#home") {
+    // Handle deep links from Push Notifications (e.g., #open=dua:morning or SW postMessage)
+    const handleOpenTarget = (raw) => {
+      if (!raw) return;
+      closeAllModals();
+      if (raw === "salah") {
+        openModal("salah-modal");
+      } else if (raw === "dua") {
+        openModal("dua-modal");
+      } else if (raw.startsWith("dua:")) {
+        const cat = raw.slice(4);
+        document.getElementById("dua-modal")?.classList.remove("hidden");
+        global.DhikrFarmDua?.onOpen(cat);
+      }
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", (ev) => {
+        if (ev.data?.type === "DHIKR_OPEN" && ev.data.open) {
+          handleOpenTarget(ev.data.open);
+        }
+      });
+    }
+
+    const hashOpen = window.location.hash.match(/^#open=(.+)$/);
+    if (hashOpen) {
+      const target = decodeURIComponent(hashOpen[1]);
+      try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (_) {}
+      setTimeout(() => handleOpenTarget(target), 220);
+    } else if (!state.character?.chosen && window.location.hash !== "#home") {
       openModal("welcome-modal");
     } else {
       setTimeout(() => announceSessionRecord(), 360);

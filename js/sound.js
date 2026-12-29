@@ -57,6 +57,7 @@
     const patterns = {
       light: 8,
       tap: 14,
+      success: [14, 34, 18],
       milestone: [18, 42, 28],
       alarm: [90, 70, 90, 70, 140]
     };

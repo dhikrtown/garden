@@ -55,13 +55,21 @@
       },
       quran: {
         bookmarks: [],
-        reciter: "ar.alafasy",
+        reciter: "ar.husary",
         translation: "en.itani",
         deviceVoice: "",
         mode: "arabic",
         flow: "auto-next",
         viewMode: "read",
         speed: 1
+      },
+      dua: {
+        date: todayStr(),
+        salahSlot: null,
+        counts: {},
+        completedDays: 0,
+        lastCompletedDate: null,
+        reminderEnabled: false
       }
     };
   }
@@ -88,9 +96,19 @@
         quran: {
           ...base.quran,
           ...(parsed.quran || {})
+        },
+        dua: {
+          ...base.dua,
+          ...(parsed.dua || {}),
+          counts: parsed.dua?.counts && typeof parsed.dua.counts === "object" ? { ...parsed.dua.counts } : {}
         }
       };
       delete merged.farmTrees;
+
+      // Migrate removed Mishary reciter cleanly to Mahmoud Khalil Al-Husary
+      if (!merged.quran.reciter || merged.quran.reciter === "ar.alafasy") {
+        merged.quran.reciter = "ar.husary";
+      }
 
       // Migrate legacy single Quran bookmark -> multiple bookmarks list cleanly
       if (!Array.isArray(merged.quran.bookmarks)) {
@@ -106,7 +124,7 @@
             id: `bm-legacy-${legacy.chapter}-${legacy.ayah}`,
             chapter: legacy.chapter,
             ayah: legacy.ayah || 1,
-            reciter: legacy.reciter || "ar.alafasy",
+            reciter: legacy.reciter && legacy.reciter !== "ar.alafasy" ? legacy.reciter : "ar.husary",
             mode: legacy.mode || "arabic",
             flow: legacy.flow || "auto",
             savedAt: legacy.savedAt || Date.now()
@@ -114,8 +132,17 @@
         }
         delete merged.quran.bookmark;
       }
+      merged.quran.bookmarks.forEach((b) => {
+        if (!b.reciter || b.reciter === "ar.alafasy") b.reciter = "ar.husary";
+      });
 
       const today = todayStr();
+      if (merged.dua.date !== today) {
+        merged.dua.date = today;
+        for (const k of Object.keys(merged.dua.counts)) {
+          if (!k.startsWith("salah-")) delete merged.dua.counts[k];
+        }
+      }
       if (merged.stats.todayDate !== today) {
         merged.stats.todayDate = today;
         merged.stats.todayCount = 0;

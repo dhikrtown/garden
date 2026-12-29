@@ -138,11 +138,10 @@
   ];
 
   const QURAN_RECITERS = [
-    { id: "ar.alafasy", name: "Mishary Rashid Alafasy", qdcId: 7 },
-    { id: "ar.mahermuaiqly", name: "Maher Al Muaiqly" },
-    { id: "ar.abdurrahmaansudais", name: "Abdurrahman As-Sudais", qdcId: 3 },
-    { id: "ar.saoodshuraym", name: "Saud Al-Shuraim", qdcId: 10 },
     { id: "ar.husary", name: "Mahmoud Khalil Al-Husary", qdcId: 6 },
+    { id: "ar.abdurrahmaansudais", name: "Abdurrahman As-Sudais", qdcId: 3 },
+    { id: "ar.mahermuaiqly", name: "Maher Al Muaiqly" },
+    { id: "ar.saoodshuraym", name: "Saud Al-Shuraim", qdcId: 10 },
     { id: "ar.husarymujawwad", name: "Al-Husary (Mujawwad)", qdcId: 6 },
     { id: "ar.abdulbasitmurattal", name: "Abdul Basit (Murattal)", qdcId: 2 },
     { id: "ar.abdulsamad", name: "Abdul Basit (Mujawwad)", qdcId: 1 },
