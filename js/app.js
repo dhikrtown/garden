@@ -413,7 +413,7 @@
 
   function closeAllModals() {
     closeCharacterDialogue();
-    ["plant-modal", "harvest-modal", "salah-modal", "quran-modal", "settings-modal", "about-modal"].forEach(closeModal);
+    ["plant-modal", "harvest-modal", "salah-modal", "quran-modal", "settings-modal", "about-modal", "qibla-modal"].forEach(closeModal);
   }
 
   /* ============ PLANT DHIKR MODAL (PRE-ADDED LIST + CUSTOM) ============ */
@@ -826,6 +826,9 @@
       const tag = document.activeElement?.tagName;
       const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
       if (ev.key === "Escape") {
+        if (global.DhikrFarmQuran?.closeBookmarksIfOpen?.()) {
+          return;
+        }
         closeAllModals();
         return;
       }

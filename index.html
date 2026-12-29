@@ -4,6 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Dhikr Farm — Cozy Remembrance Garden</title>
+    <meta
+      name="description"
+      content="Plant trees of remembrance in your peaceful oasis, check accurate Salah times &amp; Qibla, and read or listen to the Quran — even offline."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Dhikr Farm" />
+    <meta property="og:title" content="Dhikr Farm — Cozy Remembrance Garden" />
+    <meta
+      property="og:description"
+      content="Plant trees of remembrance one by one, check Salah times &amp; Qibla, and read the Quran offline."
+    />
+    <meta property="og:url" content="https://dhikrtown.github.io/garden/" />
+    <meta property="og:image" content="https://dhikrtown.github.io/garden/assets/icons/og-preview.jpg" />
+    <meta property="og:image:secure_url" content="https://dhikrtown.github.io/garden/assets/icons/og-preview.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Dhikr Farm — Cozy coastal oasis with Mosque, Grand Oak, Dhikr Pergola, and Quran Pavilion" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Dhikr Farm — Cozy Remembrance Garden" />
+    <meta
+      name="twitter:description"
+      content="Plant trees of remembrance one by one, check Salah times &amp; Qibla, and read the Quran offline."
+    />
+    <meta name="twitter:image" content="https://dhikrtown.github.io/garden/assets/icons/og-preview.jpg" />
+    <meta name="twitter:image:alt" content="Dhikr Farm — Cozy Remembrance Garden" />
     <meta name="theme-color" id="meta-theme-color" content="#091024" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -95,19 +121,16 @@
       <section id="planting-view" class="screen-view hidden">
         <div class="planting-hud-wrap">
           <div class="sv-box planting-hud">
-            <div class="planting-hud-top">
-              <div class="planting-dhikr-meta">
-                <div class="planting-dhikr-name" id="plant-hud-name">SubhanAllah</div>
-                <div class="planting-dhikr-meaning" id="plant-hud-meaning">Glory be to Allah</div>
-                <div class="planting-dhikr-arabic" id="plant-hud-arabic" dir="rtl">سُبْحَانَ الله</div>
-              </div>
-              <div class="planting-counter-badge">
-                <span class="counter-label">PLANTED</span>
-                <strong id="plant-hud-count">0 / 33</strong>
-              </div>
+            <div class="planting-dhikr-meta">
+              <div class="planting-dhikr-name" id="plant-hud-name">SubhanAllah</div>
+              <div class="planting-dhikr-meaning" id="plant-hud-meaning">Glory be to Allah</div>
+              <div class="planting-dhikr-arabic" id="plant-hud-arabic" dir="rtl">سُبْحَانَ الله</div>
             </div>
-            <div class="sv-progress-track">
-              <div class="sv-progress-fill" id="plant-hud-progress"></div>
+            <div class="planting-progress-row">
+              <div class="sv-progress-track">
+                <div class="sv-progress-fill" id="plant-hud-progress"></div>
+              </div>
+              <strong class="planting-count-inline" id="plant-hud-count" aria-label="Planting progress">0 / 33</strong>
             </div>
           </div>
         </div>
@@ -380,7 +403,7 @@
     <!-- ============ MODAL: QURAN READER ============ -->
     <div class="modal-backdrop hidden" id="quran-modal" role="dialog" aria-modal="true" aria-labelledby="quran-modal-title">
       <div class="sv-modal modal-xl">
-        <div class="sv-modal-head quran-head-compact">
+        <div class="sv-modal-head quran-head-compact" id="quran-reader-head">
           <div class="quran-head-info">
             <div class="quran-title-row">
               <h2 id="quran-modal-title" class="title-with-icon"><span class="material-symbols-rounded mi mi-title mi-book" aria-hidden="true">menu_book</span><span>Quran · <span id="quran-active-surah">1. Al-Fatihah</span></span></h2>
@@ -393,18 +416,35 @@
                 </button>
               </div>
             </div>
-            <p class="modal-sub" id="quran-bookmark-label">No bookmark saved yet</p>
+            <p class="modal-sub" id="quran-bookmark-label">No bookmarks saved yet</p>
+          </div>
+          <button class="sv-close" data-close-modal="quran-modal" type="button" aria-label="Close">×</button>
+        </div>
+
+        <!-- Dedicated Bookmarks Screen Header (shown when Bookmarks screen is open) -->
+        <div class="sv-modal-head quran-head-compact hidden" id="quran-bookmarks-head">
+          <div class="quran-bm-head-left">
+            <button class="quran-step-btn" id="quran-bookmarks-back-btn" type="button" title="Back to Quran" aria-label="Back to Quran">
+              <span class="material-symbols-rounded mi" aria-hidden="true">arrow_back</span>
+            </button>
+            <div class="quran-head-info">
+              <h2 class="title-with-icon"><span class="material-symbols-rounded mi mi-title mi-book" aria-hidden="true">bookmarks</span><span>Bookmarks</span></h2>
+              <p class="modal-sub" id="quran-bookmarks-sub">No bookmarks saved yet</p>
+            </div>
           </div>
           <button class="sv-close" data-close-modal="quran-modal" type="button" aria-label="Close">×</button>
         </div>
 
         <!-- Compact Button-First Action Bar (single crisp row on mobile!) -->
-        <div class="quran-actions-bar">
+        <div class="quran-actions-bar" id="quran-actions-bar">
           <div class="btn-group quran-primary-btns">
             <button class="sv-btn sv-btn-green btn-with-icon" id="quran-listen-btn" type="button"><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">play_arrow</span><span>Listen</span></button>
             <button class="sv-btn sv-btn-muted hide-when-disabled" id="quran-next-btn" type="button" disabled>Next Ayah</button>
-            <button class="sv-btn sv-btn-amber btn-with-icon" id="quran-save-bm-btn" type="button"><span class="material-symbols-rounded mi mi-btn" aria-hidden="true">bookmark_add</span><span>Bookmark</span></button>
-            <select id="quran-bookmarks-select" class="sv-input quran-bm-select hidden" aria-label="Jump to saved bookmark"></select>
+            <button class="sv-btn sv-btn-muted btn-with-icon quran-bm-open-btn" id="quran-bookmarks-btn" type="button" aria-label="Open saved bookmarks">
+              <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">bookmarks</span>
+              <span>Bookmarks</span>
+              <span class="quran-bm-count hidden" id="quran-bm-count">0</span>
+            </button>
           </div>
           <div class="quran-bar-right">
             <div class="quran-view-switch" role="tablist" aria-label="Quran reading layout">
@@ -432,10 +472,10 @@
             <select id="quran-translation" class="sv-input" aria-label="Choose English translation"></select>
             <select id="quran-mode" class="sv-input" aria-label="Voice mode">
               <option value="arabic">Arabic Recitation</option>
-              <option value="bilingual">Arabic + English (Device Voice)</option>
-              <option value="english">English Only (Device Voice)</option>
+              <option value="bilingual">Arabic + English (Lewis)</option>
+              <option value="english">English Only (Lewis)</option>
             </select>
-            <div class="quran-voice-picker" id="quran-device-voice-wrap">
+            <div class="quran-voice-picker hidden" id="quran-device-voice-wrap">
               <select id="quran-device-voice" class="sv-input" aria-label="Choose device English voice">
                 <option value="">System Default Voice</option>
               </select>
@@ -452,12 +492,12 @@
               <option value="1">Speed: 1× (Normal)</option>
               <option value="0.75">Speed: 0.75× (Slow)</option>
             </select>
-            <button class="sv-btn sv-btn-danger quran-clear-bm-span" id="quran-clear-bm-btn" type="button" disabled>Clear All Bookmarks</button>
           </div>
         </div>
 
         <div class="sv-modal-body quran-scroll" id="quran-body"></div>
         <div class="sv-modal-body quran-wbw-stage hidden" id="quran-wbw-body" aria-live="polite"></div>
+        <div class="sv-modal-body quran-bm-screen hidden" id="quran-bookmarks-view" aria-live="polite"></div>
       </div>
     </div>
 
@@ -634,11 +674,11 @@
             <span id="qibla-distance-text">Toward Makkah</span>
           </div>
 
-          <div class="qibla-status-pill" id="qibla-status-pill">Hold phone flat or align North (N) to find Qibla</div>
+          <div class="qibla-status-pill" id="qibla-status-pill">Tap Calibrate to enable live compass &amp; exact GPS direction</div>
 
-          <button class="sv-btn sv-btn-green full-width btn-with-icon" id="qibla-live-btn" type="button">
-            <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">explore</span>
-            <span>Enable Live Compass</span>
+          <button class="sv-btn sv-btn-green full-width btn-with-icon" id="qibla-calibrate-btn" type="button">
+            <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">my_location</span>
+            <span>Calibrate (Location &amp; Compass)</span>
           </button>
         </div>
       </div>

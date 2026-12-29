@@ -1452,13 +1452,13 @@
         const starTop = skyH > 120 ? Math.max(66, skyH * 0.30) : skyH > 95 ? Math.max(46, skyH * 0.24) : 6;
         const starSpan = Math.max(16, horizonY - 18 - starTop);
 
-        // Delicate 5-star Cassiopeia constellation on the left night sky (opposite the crescent moon)
+        // Delicate 5-star Cassiopeia constellation on the left night sky (frames the left cleanly, never hidden by centered Qibla!)
         const constellationPts = [
-          { fx: 0.13, fy: 0.30, r: 4.2, warm: false },
-          { fx: 0.21, fy: 0.62, r: 5.0, warm: true },
-          { fx: 0.30, fy: 0.38, r: 3.8, warm: false },
-          { fx: 0.39, fy: 0.64, r: 4.6, warm: false },
-          { fx: 0.47, fy: 0.28, r: 4.0, warm: true }
+          { fx: 0.08, fy: 0.28, r: 4.0, warm: false },
+          { fx: 0.14, fy: 0.62, r: 4.8, warm: true },
+          { fx: 0.20, fy: 0.36, r: 3.6, warm: false },
+          { fx: 0.26, fy: 0.64, r: 4.4, warm: false },
+          { fx: 0.32, fy: 0.26, r: 3.8, warm: true }
         ].map((p) => ({
           x: m.x + p.fx * m.w,
           y: starTop + p.fy * starSpan,
@@ -1486,13 +1486,13 @@
           drawStarShape(p.x, p.y, p.r * (0.92 + tw * 0.16), tw * 0.94, p.warm);
         });
 
-        // A few sparse companion storybook stars (minimal, serene night sky — not cluttered!)
+        // A few sparse companion storybook stars (framed around the centered Qibla — never cluttered!)
         const accentStars = [
-          { fx: 0.57, fy: 0.22, r: 3.6, warm: false },
-          { fx: 0.80, fy: 0.22, r: 4.4, warm: true },
-          { fx: 0.89, fy: 0.50, r: 3.3, warm: false },
-          { fx: 0.93, fy: 0.24, r: 2.8, warm: false },
-          { fx: 0.06, fy: 0.52, r: 3.0, warm: false }
+          { fx: 0.69, fy: 0.22, r: 3.6, warm: false },
+          { fx: 0.75, fy: 0.56, r: 4.2, warm: true },
+          { fx: 0.91, fy: 0.46, r: 3.3, warm: false },
+          { fx: 0.94, fy: 0.20, r: 2.8, warm: false },
+          { fx: 0.04, fy: 0.54, r: 3.0, warm: false }
         ];
         accentStars.forEach((s, i) => {
           const sx = m.x + s.fx * m.w;
@@ -1503,9 +1503,13 @@
         });
 
         const moonImg = global.DhikrAssets.getImage("crescent_moon");
-        const moonSize = Math.max(28, Math.min(62, Math.min(skyH * 0.64, m.w * 0.135)));
-        const mx = m.x + m.w * (skyH < 105 ? 0.54 : 0.68);
-        const my = Math.max(moonSize * 0.54 + 4, horizonY - skyH * 0.52);
+        const moonSize = Math.max(26, Math.min(58, Math.min(skyH * 0.58, m.w * 0.13)));
+        // Placed cleanly on the right night sky so the centered Qibla emblem NEVER covers the crescent moon!
+        const mx = m.x + m.w * 0.82;
+        const topbarEl = document.querySelector(".sv-topbar");
+        const hudClearY = this.width <= m.w + 200 && topbarEl ? topbarEl.getBoundingClientRect().bottom + 6 : 8;
+        const minMoonY = Math.min(horizonY - moonSize * 0.45, Math.max(moonSize * 0.54 + 4, hudClearY + moonSize * 0.42));
+        const my = Math.max(minMoonY, horizonY - skyH * 0.44);
 
         // Soft luminous silver-blue lunar halo
         const pulse = 1 + Math.sin(t * 0.9) * 0.05;
@@ -1529,36 +1533,38 @@
         return;
       }
 
-      // Sun styles tuned to the exact vibe & arc of each time of day
+      // Sun styles tuned to the exact vibe & arc of each time of day — framed right-of-center so centered Qibla NEVER covers the sun!
+      const topbarEl = document.querySelector(".sv-topbar");
+      const hudClearY = this.width <= m.w + 200 && topbarEl ? topbarEl.getBoundingClientRect().bottom + 6 : 8;
       const sunConfigs = {
         dawn: {
-          nx: 0.66,
+          nx: 0.81,
           r: Math.max(11, Math.min(25, Math.min(skyH * 0.25, m.w * 0.055))),
-          yFn: (r) => horizonY - Math.min(skyH * 0.20, r * 0.42), // Soft sunrise kissing the horizon
+          yFn: (r) => horizonY - Math.min(skyH * 0.20, r * 0.42), // Soft sunrise kissing the right ocean horizon
           core0: "#fffdf0", core1: "#ffd7a8",
           glow0: "rgba(255, 212, 168, 0.56)", glow1: "rgba(242, 152, 148, 0.22)", glow2: "rgba(235, 140, 150, 0)",
           refl: "rgba(255, 214, 172,", reflA: 0.36
         },
         day: {
-          nx: 0.54,
+          nx: 0.80,
           r: Math.max(10, Math.min(22, Math.min(skyH * 0.22, m.w * 0.048))),
-          yFn: (r) => Math.max(r + 8, horizonY - skyH * 0.56), // High radiant zenith noon sun
+          yFn: (r) => Math.min(horizonY - r - 6, Math.max(hudClearY + r + 4, horizonY - skyH * 0.48)), // Radiant noon sun clear of topbar & Qibla
           core0: "#ffffff", core1: "#fff6cc",
           glow0: "rgba(255, 252, 220, 0.58)", glow1: "rgba(255, 238, 175, 0.18)", glow2: "rgba(255, 238, 175, 0)",
           refl: "rgba(255, 252, 225,", reflA: 0.26
         },
         afternoon: {
-          nx: 0.72,
+          nx: 0.82,
           r: Math.max(11, Math.min(25, Math.min(skyH * 0.24, m.w * 0.054))),
-          yFn: (r) => Math.max(r + 10, horizonY - skyH * 0.42), // Mellow golden afternoon sun descending right
+          yFn: (r) => Math.min(horizonY - r - 4, Math.max(hudClearY + r + 4, horizonY - skyH * 0.36)), // Mellow golden afternoon sun descending right
           core0: "#fffbe2", core1: "#ffe08a",
           glow0: "rgba(255, 228, 146, 0.56)", glow1: "rgba(248, 186, 94, 0.22)", glow2: "rgba(248, 186, 94, 0)",
           refl: "rgba(255, 230, 148,", reflA: 0.32
         },
         sunset: {
-          nx: 0.62,
+          nx: 0.80,
           r: Math.max(13, Math.min(29, Math.min(skyH * 0.28, m.w * 0.064))),
-          yFn: (r) => horizonY - Math.min(skyH * 0.14, r * 0.24), // Rich glowing sun setting into the sea horizon
+          yFn: (r) => horizonY - Math.min(skyH * 0.14, r * 0.24), // Rich glowing sun setting into the right sea horizon
           core0: "#fff2c2", core1: "#ff9a52",
           glow0: "rgba(255, 168, 96, 0.62)", glow1: "rgba(232, 102, 112, 0.26)", glow2: "rgba(190, 80, 120, 0)",
           refl: "rgba(255, 172, 102,", reflA: 0.44
@@ -1701,51 +1707,59 @@
       ctx.restore();
     }
 
-    /* ============ CELESTIAL SKY QIBLA COMPASS EMBLEM (TAPPABLE -> LIVE COMPASS!) ============ */
+    /* ============ CELESTIAL SKY QIBLA COMPASS EMBLEM (CENTERED IN SKY/SEA + LIVE ACCURATE!) ============ */
     drawSkyQibla(ctx, m, theme) {
-      const info = global.DhikrFarmSalah?.getQiblaInfo?.() || { bearing: 289, rounded: 289, cardinal: "WNW" };
+      const info = global.DhikrFarmSalah?.getQiblaInfo?.() || {
+        bearing: 289,
+        rounded: 289,
+        cardinal: "WNW",
+        liveHeading: null,
+        hasLiveCompass: false,
+        isAligned: false
+      };
       const topbarEl = document.querySelector(".sv-topbar");
       const topbarBottom = topbarEl ? topbarEl.getBoundingClientRect().bottom : 52;
       const horizonY = m.y + m.h * 0.080;
+      const seaBandBottom = m.y + m.h * 0.132;
       const skyH = Math.max(32, horizonY);
       const isHovered = this.hoveredZone?.id === "qibla";
+      const isAligned = Boolean(info.isAligned);
       const t = this.time;
 
-      // Place cleanly in open sky — clear of top HUD bar, Mosque dome, and Sun/Moon on every screen size!
+      // Center horizontally across the sky/sea and center vertically inside the open sky-to-sea band!
+      const isWideDesktop = this.width > m.w + 220;
       const isTallSky = m.y > 46;
-      const qx = isTallSky
-        ? m.x + m.w * 0.27
-        : this.width > m.w + 180
-          ? m.x + m.w * 0.44
-          : m.x + m.w * 0.50;
-      const qy = isTallSky
-        ? Math.max(topbarBottom + 24, Math.min(horizonY - 26, topbarBottom + (horizonY - topbarBottom) * 0.45))
-        : this.width > m.w + 180
-          ? Math.max(28, Math.min(horizonY - 18, 34))
-          : Math.max(topbarBottom + 22, horizonY - 10);
+      const qx = m.x + m.w * 0.50;
+      const bandTop = isWideDesktop ? 10 : topbarBottom + 8;
+      const bandBot = Math.max(horizonY + 12, seaBandBottom);
+      const qy = Math.max(bandTop + 16, (bandTop + bandBot) * 0.5);
 
-      const floatY = Math.sin(t * 1.4) * 1.6;
+      const floatY = Math.sin(t * 1.4) * 1.4;
       const cy = qy + floatY;
-      const r = isTallSky || skyH > 95 ? 14.5 : 12.5;
+      const r = isTallSky || skyH > 95 ? 14.5 : 13;
       const label = `Qibla ${info.rounded}° ${info.cardinal}`;
 
       ctx.save();
-      ctx.font = `700 ${isTallSky ? 11 : 10.2}px "Trebuchet MS", "Segoe UI", -apple-system, sans-serif`;
+      ctx.font = `700 ${isTallSky ? 11.2 : 10.5}px "Trebuchet MS", "Segoe UI", -apple-system, sans-serif`;
       const tw = ctx.measureText(label).width;
       const pillW = r * 2 + tw + 18;
-      const pillH = Math.max(30, r * 2 + 6);
+      const pillH = Math.max(31, r * 2 + 6);
       const leftX = Math.max(10, Math.min(this.width - pillW - 10, qx - pillW / 2));
       const cx = leftX + r + 5;
 
-      // Soft celestial backdrop pill (blends naturally with both bright day sky & starry night sky)
+      // Soft celestial backdrop pill (glows softly emerald when live compass faces Qibla!)
       const isDarkSky = theme === "night" || theme === "sunset" || theme === "dawn";
-      ctx.fillStyle = isDarkSky
-        ? (isHovered ? "rgba(18, 30, 58, 0.72)" : "rgba(14, 24, 48, 0.56)")
-        : (isHovered ? "rgba(255, 250, 234, 0.90)" : "rgba(255, 248, 228, 0.78)");
-      ctx.strokeStyle = isDarkSky
-        ? (isHovered ? "rgba(255, 228, 138, 0.92)" : "rgba(232, 206, 138, 0.65)")
-        : (isHovered ? "rgba(92, 52, 18, 0.85)" : "rgba(126, 74, 30, 0.55)");
-      ctx.lineWidth = isHovered ? 1.8 : 1.3;
+      ctx.fillStyle = isAligned
+        ? (isDarkSky ? "rgba(24, 66, 36, 0.84)" : "rgba(225, 246, 200, 0.92)")
+        : isDarkSky
+          ? (isHovered ? "rgba(18, 30, 58, 0.74)" : "rgba(14, 24, 48, 0.58)")
+          : (isHovered ? "rgba(255, 250, 234, 0.92)" : "rgba(255, 248, 228, 0.80)");
+      ctx.strokeStyle = isAligned
+        ? (isDarkSky ? "rgba(140, 238, 128, 0.95)" : "#2c681c")
+        : isDarkSky
+          ? (isHovered ? "rgba(255, 228, 138, 0.92)" : "rgba(232, 206, 138, 0.68)")
+          : (isHovered ? "rgba(92, 52, 18, 0.85)" : "rgba(126, 74, 30, 0.58)");
+      ctx.lineWidth = isAligned || isHovered ? 1.8 : 1.3;
       ctx.beginPath();
       if (typeof ctx.roundRect === "function") {
         ctx.roundRect(leftX, cy - pillH / 2, pillW, pillH, pillH / 2);
@@ -1762,41 +1776,53 @@
       ctx.fill();
       ctx.stroke();
 
-      // Luminous golden glow behind compass ring
-      const halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, r * 1.35);
-      halo.addColorStop(0, isDarkSky ? "rgba(255, 224, 128, 0.34)" : "rgba(240, 190, 72, 0.28)");
+      // Luminous golden / emerald glow behind compass ring
+      const halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, r * 1.4);
+      halo.addColorStop(
+        0,
+        isAligned
+          ? "rgba(126, 232, 114, 0.45)"
+          : isDarkSky
+            ? "rgba(255, 224, 128, 0.34)"
+            : "rgba(240, 190, 72, 0.28)"
+      );
       halo.addColorStop(1, "rgba(255, 224, 128, 0)");
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 1.35, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * 1.4, 0, Math.PI * 2);
       ctx.fill();
 
       // Mini compass ring
-      ctx.fillStyle = isDarkSky ? "rgba(25, 38, 70, 0.85)" : "#fff7e2";
-      ctx.strokeStyle = isDarkSky ? "#f5d47a" : "#7c491d";
+      ctx.fillStyle = isDarkSky ? "rgba(25, 38, 70, 0.88)" : "#fff7e2";
+      ctx.strokeStyle = isAligned ? (isDarkSky ? "#98f08c" : "#2c681c") : (isDarkSky ? "#f5d47a" : "#7c491d");
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(cx, cy, r - 1.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Tiny North tick at top of ring
-      ctx.fillStyle = isDarkSky ? "#ffb3a7" : "#b02a20";
+      // Rotate compass rose by -liveHeading when live compass is active (else North-up = 0°)
+      const northOffsetDeg = info.hasLiveCompass && info.liveHeading !== null ? -info.liveHeading : 0;
+
+      // Tiny North dot (rotates to true North when live compass is active!)
+      const northRad = ((northOffsetDeg - 90) * Math.PI) / 180;
+      ctx.fillStyle = isDarkSky ? "#ff9f92" : "#b02a20";
       ctx.beginPath();
-      ctx.arc(cx, cy - (r - 4.2), 1.35, 0, Math.PI * 2);
+      ctx.arc(cx + Math.cos(northRad) * (r - 4.2), cy + Math.sin(northRad) * (r - 4.2), 1.45, 0, Math.PI * 2);
       ctx.fill();
 
-      // Exact Qibla bearing needle pointing toward Makkah
-      const rad = ((info.bearing - 90) * Math.PI) / 180;
+      // Exact Qibla bearing needle (rotates LIVE toward Makkah when live compass is active!)
+      const needleDeg = info.bearing + northOffsetDeg;
+      const rad = ((needleDeg - 90) * Math.PI) / 180;
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rad);
-      ctx.fillStyle = isDarkSky ? "#ffe07d" : "#2c681c";
+      ctx.fillStyle = isAligned ? (isDarkSky ? "#98f08c" : "#1f5a12") : (isDarkSky ? "#ffe07d" : "#2c681c");
       ctx.beginPath();
-      ctx.moveTo(r - 4.2, 0);
-      ctx.lineTo(-2.5, -3.2);
+      ctx.moveTo(r - 4.0, 0);
+      ctx.lineTo(-2.5, -3.3);
       ctx.lineTo(-1.0, 0);
-      ctx.lineTo(-2.5, 3.2);
+      ctx.lineTo(-2.5, 3.3);
       ctx.closePath();
       ctx.fill();
       // Tail
@@ -1812,7 +1838,11 @@
       // Crisp Qibla degree text
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = isDarkSky ? "#fff5d6" : "#3a1e0a";
+      ctx.fillStyle = isAligned
+        ? (isDarkSky ? "#e8ffe2" : "#16330c")
+        : isDarkSky
+          ? "#fff5d6"
+          : "#3a1e0a";
       ctx.fillText(label, cx + r + 4, cy + 0.5);
       ctx.restore();
 

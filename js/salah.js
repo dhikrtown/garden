@@ -108,6 +108,26 @@
     return findNearestKnownCity(lat, lng) || "Your location";
   }
 
+  function getFreshGpsCoords() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error("unsupported"));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const accuracy = typeof pos.coords.accuracy === "number" ? Math.round(pos.coords.accuracy) : null;
+          const label = await resolveCityLabel(lat, lng);
+          resolve({ latitude: lat, longitude: lng, label, accuracy, fromGps: true });
+        },
+        (err) => reject(err || new Error("denied")),
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    });
+  }
+
   function getBrowserCoords() {
     return new Promise((resolve) => {
       if (!navigator.geolocation) {
@@ -119,7 +139,7 @@
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
           const label = await resolveCityLabel(lat, lng);
-          resolve({ latitude: lat, longitude: lng, label });
+          resolve({ latitude: lat, longitude: lng, label, fromGps: true });
         },
         () => resolve(FALLBACK_COORDS),
         { enableHighAccuracy: false, timeout: 6000, maximumAge: 1000 * 60 * 60 * 4 }
@@ -238,7 +258,7 @@
     }
   }
 
-  async function loadSalah(state, forceMode = null) {
+  async function loadSalah(state, forceMode = null, presetCoords = null) {
     const mode = forceMode || state.salah.mode || "auto";
     const method = state.salah.method || 3;
 
@@ -249,7 +269,7 @@
       url.searchParams.set("method", String(method));
       await fetchTimings(url, `${state.salah.city}, ${state.salah.country}`, state);
     } else {
-      const coords = await getBrowserCoords();
+      const coords = presetCoords || (await getBrowserCoords());
       lastCoords = coords;
       const url = new URL("https://api.aladhan.com/v1/timings");
       url.searchParams.set("latitude", String(coords.latitude));
@@ -257,6 +277,7 @@
       url.searchParams.set("method", String(method));
       await fetchTimings(url, coords.label, state);
     }
+    if (qiblaModalOpen) updateQiblaStaticUI();
   }
 
   function getAlarmConfig() {
@@ -880,8 +901,25 @@
       handleCalendarSubscribe();
     });
 
-    document.getElementById("qibla-live-btn")?.addEventListener("click", () => {
-      enableLiveQiblaCompass();
+    document.getElementById("qibla-calibrate-btn")?.addEventListener("click", () => {
+      calibrateQiblaLocation();
+    });
+
+    // On Android touch devices, attach passive absolute compass silently so the floating sky Qibla points live too!
+    const needsIosPerm = typeof window.DeviceOrientationEvent?.requestPermission === "function";
+    const isTouchMobile =
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (typeof window.DeviceOrientationEvent !== "undefined" && isTouchMobile && !needsIosPerm) {
+      attachCompassListeners();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        detachCompassListeners();
+      } else if (qiblaCompassEnabled) {
+        attachCompassListeners();
+      }
     });
   }
 
@@ -889,8 +927,12 @@
   const KAABA_LAT = 21.422487;
   const KAABA_LNG = 39.826206;
   let qiblaListenerActive = false;
+  let qiblaCompassEnabled = false;
+  let qiblaModalOpen = false;
   let qiblaWasAligned = false;
   let qiblaSmoothHeading = null;
+  let qiblaNeedsFigure8 = false;
+  let qiblaCalibrating = false;
 
   function computeQiblaBearing(lat, lng) {
     const toRad = (d) => (d * Math.PI) / 180;
@@ -907,21 +949,61 @@
     return dirs[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
   }
 
+  function computeTiltCompensatedHeading(alpha, beta, gamma) {
+    // When held fairly flat, (360 - alpha) is exact without Euler flip near beta = 0
+    if (typeof beta !== "number" || typeof gamma !== "number" || (Math.abs(beta) <= 35 && Math.abs(gamma) <= 35)) {
+      return (360 - alpha + 360) % 360;
+    }
+    const d2r = Math.PI / 180;
+    const a = alpha * d2r;
+    const b = beta * d2r;
+    const g = gamma * d2r;
+    const cA = Math.cos(a), sA = Math.sin(a);
+    const sB = Math.sin(b);
+    const cG = Math.cos(g), sG = Math.sin(g);
+    const vx = -cA * sG - sA * sB * cG;
+    const vy = -sA * sG + cA * sB * cG;
+    if (Math.hypot(vx, vy) < 1e-4) {
+      return (360 - alpha + 360) % 360;
+    }
+    return ((Math.atan2(vx, vy) * 180) / Math.PI + 360) % 360;
+  }
+
   function getQiblaInfo() {
-    const lat = typeof lastCoords?.latitude === "number"
-      ? lastCoords.latitude
-      : typeof appState?.salah?.cached?.lat === "number"
-        ? appState.salah.cached.lat
-        : FALLBACK_COORDS.latitude;
-    const lng = typeof lastCoords?.longitude === "number"
-      ? lastCoords.longitude
-      : typeof appState?.salah?.cached?.lng === "number"
-        ? appState.salah.cached.lng
-        : FALLBACK_COORDS.longitude;
-    const label = lastCoords?.label || appState?.salah?.cached?.label || lastLocationLabel || FALLBACK_COORDS.label;
+    let lat = FALLBACK_COORDS.latitude;
+    let lng = FALLBACK_COORDS.longitude;
+    let label = FALLBACK_COORDS.label;
+
+    if (typeof lastCoords?.latitude === "number" && typeof lastCoords?.longitude === "number") {
+      lat = lastCoords.latitude;
+      lng = lastCoords.longitude;
+      label = lastCoords.label || lastLocationLabel || label;
+    } else if (appState?.salah?.mode === "manual" && appState.salah.city) {
+      const target = appState.salah.city.trim().toLowerCase();
+      const preset = (global.DhikrFarmData?.POPULAR_CITIES || []).find((c) => c.city.toLowerCase() === target);
+      if (preset) {
+        lat = preset.lat;
+        lng = preset.lng;
+        label = `${preset.city}, ${preset.country}`;
+      } else if (typeof appState.salah.cached?.lat === "number" && typeof appState.salah.cached?.lng === "number") {
+        lat = appState.salah.cached.lat;
+        lng = appState.salah.cached.lng;
+        label = appState.salah.cached.label || `${appState.salah.city}, ${appState.salah.country}`;
+      }
+    } else if (typeof appState?.salah?.cached?.lat === "number" && typeof appState?.salah?.cached?.lng === "number") {
+      lat = appState.salah.cached.lat;
+      lng = appState.salah.cached.lng;
+      label = appState.salah.cached.label || lastLocationLabel || label;
+    }
+
     const bearing = computeQiblaBearing(lat, lng);
     const rounded = Math.round(bearing) % 360;
     const distKm = Math.round(distanceKm(lat, lng, KAABA_LAT, KAABA_LNG));
+    const hasLiveCompass = qiblaSmoothHeading !== null;
+    const liveDiff = hasLiveCompass
+      ? Math.abs((((bearing - qiblaSmoothHeading) + 540) % 360) - 180)
+      : null;
+
     return {
       bearing,
       rounded,
@@ -929,7 +1011,10 @@
       distanceKm: distKm,
       label,
       lat,
-      lng
+      lng,
+      liveHeading: qiblaSmoothHeading,
+      hasLiveCompass,
+      isAligned: liveDiff !== null && liveDiff <= 7
     };
   }
 
@@ -950,9 +1035,13 @@
     let heading = null;
     if (typeof ev.webkitCompassHeading === "number" && !Number.isNaN(ev.webkitCompassHeading)) {
       heading = ev.webkitCompassHeading;
+      qiblaNeedsFigure8 =
+        typeof ev.webkitCompassAccuracy === "number" &&
+        (ev.webkitCompassAccuracy < 0 || ev.webkitCompassAccuracy > 25);
     } else if (typeof ev.alpha === "number" && !Number.isNaN(ev.alpha)) {
       if (ev.absolute === true || ev.type === "deviceorientationabsolute") {
-        heading = (360 - ev.alpha) % 360;
+        heading = computeTiltCompensatedHeading(ev.alpha, ev.beta, ev.gamma);
+        qiblaNeedsFigure8 = false;
       }
     }
     if (heading === null) return;
@@ -967,6 +1056,8 @@
       qiblaSmoothHeading = (qiblaSmoothHeading + delta * 0.25 + 360) % 360;
     }
 
+    if (!qiblaModalOpen) return;
+
     const info = getQiblaInfo();
     const rose = document.getElementById("qibla-compass-rose");
     if (rose) {
@@ -977,9 +1068,7 @@
     const aligned = diff <= 7;
     const dialWrap = document.getElementById("qibla-dial-wrap");
     const statusEl = document.getElementById("qibla-status-pill");
-    const liveBtn = document.getElementById("qibla-live-btn");
 
-    if (liveBtn) liveBtn.classList.add("hidden");
     dialWrap?.classList.toggle("is-aligned", aligned);
     statusEl?.classList.toggle("is-aligned", aligned);
 
@@ -988,88 +1077,164 @@
     }
     qiblaWasAligned = aligned;
 
-    if (statusEl) {
+    if (statusEl && !qiblaCalibrating) {
       if (aligned) {
         statusEl.textContent = "Facing Qibla! May Allah accept your prayer.";
       } else {
         const turnDir = (((info.bearing - qiblaSmoothHeading) + 360) % 360) < 180 ? "right" : "left";
-        statusEl.textContent = `Turn ${turnDir} ${Math.round(diff)}° toward the Kaaba`;
+        const calTip = qiblaNeedsFigure8 ? " (wave phone in figure-8 to calibrate)" : "";
+        statusEl.textContent = `Turn ${turnDir} ${Math.round(diff)}° toward the Kaaba${calTip}`;
       }
     }
   }
 
   function attachCompassListeners() {
+    qiblaCompassEnabled = true;
     if (qiblaListenerActive) return;
     qiblaListenerActive = true;
-    qiblaSmoothHeading = null;
     window.addEventListener("deviceorientationabsolute", handleCompassOrientation, true);
     window.addEventListener("deviceorientation", handleCompassOrientation, true);
   }
 
-  function closeQiblaModal() {
-    if (qiblaListenerActive) {
-      window.removeEventListener("deviceorientationabsolute", handleCompassOrientation, true);
-      window.removeEventListener("deviceorientation", handleCompassOrientation, true);
-      qiblaListenerActive = false;
-    }
-    qiblaWasAligned = false;
-    qiblaSmoothHeading = null;
+  function detachCompassListeners() {
+    if (!qiblaListenerActive) return;
+    window.removeEventListener("deviceorientationabsolute", handleCompassOrientation, true);
+    window.removeEventListener("deviceorientation", handleCompassOrientation, true);
+    qiblaListenerActive = false;
   }
 
-  async function enableLiveQiblaCompass() {
+  function closeQiblaModal() {
+    qiblaModalOpen = false;
+    qiblaWasAligned = false;
+  }
+
+  async function calibrateQiblaLocation() {
+    if (qiblaCalibrating) return;
+    const btn = document.getElementById("qibla-calibrate-btn");
     const statusEl = document.getElementById("qibla-status-pill");
-    const liveBtn = document.getElementById("qibla-live-btn");
     global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
 
-    if (typeof window.DeviceOrientationEvent === "undefined") {
-      if (statusEl) statusEl.textContent = "No compass sensor detected — align North (N) using the static dial above.";
-      return;
+    qiblaCalibrating = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<span class="material-symbols-rounded mi mi-btn" aria-hidden="true">my_location</span><span>Calibrating...</span>`;
+    }
+    if (statusEl) {
+      statusEl.classList.remove("is-aligned");
+      statusEl.textContent = "Enabling live compass & detecting your GPS location...";
     }
 
-    try {
-      if (typeof window.DeviceOrientationEvent.requestPermission === "function") {
-        const perm = await window.DeviceOrientationEvent.requestPermission();
-        if (perm !== "granted") {
-          if (statusEl) statusEl.textContent = "Compass permission denied — use the static North-up bearing above.";
-          return;
+    // 1. Enable live compass FIRST synchronously inside click gesture (required by iOS Safari!)
+    let compassStatus = "unsupported"; // active | denied | unsupported
+    const hasSensorApi = typeof window.DeviceOrientationEvent !== "undefined";
+    const needsIosPerm = typeof window.DeviceOrientationEvent?.requestPermission === "function";
+    const isTouchMobile =
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    if (hasSensorApi && (needsIosPerm || isTouchMobile)) {
+      try {
+        if (needsIosPerm) {
+          const perm = await window.DeviceOrientationEvent.requestPermission();
+          if (perm === "granted") {
+            qiblaSmoothHeading = null;
+            attachCompassListeners();
+            compassStatus = "active";
+          } else {
+            compassStatus = "denied";
+          }
+        } else {
+          qiblaSmoothHeading = null;
+          attachCompassListeners();
+          compassStatus = "active";
         }
+      } catch (_) {
+        compassStatus = "denied";
       }
-      attachCompassListeners();
-      if (liveBtn) liveBtn.classList.add("hidden");
-      if (statusEl) statusEl.textContent = "Live compass active — hold phone flat and rotate gently.";
-    } catch (_) {
-      if (statusEl) statusEl.textContent = "Live compass unavailable here — align North (N) with the static dial above.";
+    }
+
+    // 2. Refresh exact high-accuracy GPS location & sync bearing + Salah times
+    let gpsNote = "";
+    try {
+      const coords = await getFreshGpsCoords();
+      lastCoords = coords;
+      if (appState?.salah) {
+        appState.salah.mode = "auto";
+        appState.salah.cached = {
+          ...(appState.salah.cached || {}),
+          lat: coords.latitude,
+          lng: coords.longitude,
+          label: coords.label
+        };
+        global.DhikrFarmStore.saveState(appState);
+      }
+      const info = updateQiblaStaticUI();
+      const accNote = coords.accuracy && coords.accuracy <= 200 ? ` (±${coords.accuracy}m)` : "";
+      gpsNote = `Calibrated for ${info.label}${accNote} · ${info.rounded}° ${info.cardinal}`;
+      if (appState) {
+        loadSalah(appState, "auto", coords).catch(() => {});
+      }
+    } catch (err) {
+      const code = err?.code;
+      if (err?.message === "unsupported") {
+        gpsNote = "GPS unavailable — using saved city";
+      } else if (code === 1) {
+        gpsNote = "Location permission blocked — using saved city";
+      } else if (code === 3) {
+        gpsNote = "GPS timed out — using saved city";
+      } else {
+        gpsNote = "Could not lock GPS — using saved city";
+      }
+    } finally {
+      qiblaCalibrating = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<span class="material-symbols-rounded mi mi-btn" aria-hidden="true">my_location</span><span>Calibrate (Location &amp; Compass)</span>`;
+      }
+    }
+
+    if (statusEl) {
+      if (compassStatus === "active") {
+        statusEl.textContent = `${gpsNote}. Live compass active — hold phone flat and turn gently.`;
+      } else if (compassStatus === "denied") {
+        statusEl.textContent = `${gpsNote}. Compass permission denied — align North (N) up.`;
+      } else {
+        statusEl.textContent = `${gpsNote}. Point North (N) up to align with Qibla.`;
+      }
     }
   }
 
   function openQiblaModal() {
+    qiblaModalOpen = true;
     updateQiblaStaticUI();
     const dialWrap = document.getElementById("qibla-dial-wrap");
     const statusEl = document.getElementById("qibla-status-pill");
-    const liveBtn = document.getElementById("qibla-live-btn");
     const rose = document.getElementById("qibla-compass-rose");
 
     dialWrap?.classList.remove("is-aligned");
     statusEl?.classList.remove("is-aligned");
-    if (rose) rose.setAttribute("transform", "rotate(0 120 120)");
+    if (rose) {
+      rose.setAttribute(
+        "transform",
+        `rotate(${qiblaSmoothHeading !== null ? (-qiblaSmoothHeading).toFixed(1) : "0"} 120 120)`
+      );
+    }
 
     const needsIosPerm = typeof window.DeviceOrientationEvent?.requestPermission === "function";
     const hasSensorApi = typeof window.DeviceOrientationEvent !== "undefined";
-    const isTouchMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+    const isTouchMobile =
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-    if (hasSensorApi && isTouchMobile && !needsIosPerm) {
-      // Android phones: auto-start live compass immediately!
+    if (qiblaSmoothHeading !== null) {
+      if (statusEl) statusEl.textContent = "Live compass active — turn gently, or tap Calibrate to refresh GPS.";
+    } else if (hasSensorApi && isTouchMobile && !needsIosPerm) {
       attachCompassListeners();
-      if (liveBtn) liveBtn.classList.add("hidden");
-      if (statusEl) statusEl.textContent = "Hold phone flat and turn gently to align with Qibla.";
+      if (statusEl) statusEl.textContent = "Hold phone flat and turn gently, or tap Calibrate to lock exact GPS.";
     } else if (needsIosPerm) {
-      // iOS Safari requires a direct button tap for DeviceOrientationEvent.requestPermission()
-      if (liveBtn) liveBtn.classList.remove("hidden");
-      if (statusEl) statusEl.textContent = "Tap below to turn on your iPhone's live compass.";
+      if (statusEl) statusEl.textContent = "Tap Calibrate below to turn on live compass & lock exact GPS.";
     } else {
-      if (liveBtn) liveBtn.classList.add("hidden");
-      if (statusEl) statusEl.textContent = "Point North (N) up to see your exact Qibla bearing.";
+      if (statusEl) statusEl.textContent = "Point North (N) up to align with Qibla, or tap Calibrate for exact location.";
     }
   }
 

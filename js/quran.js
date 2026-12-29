@@ -59,6 +59,11 @@
     ]
   };
 
+  // Pre-generated full-Quran Clear Qur'an (Talal Itani) audio spoken by Lewis (en-gb · 0.9x, 24 kbps HE-AAC .m4a)
+  const ITANI_LEWIS_BASE_URL = "https://dhikr-quran-audio.pages.dev";
+  const SILENT_WAV_DATA_URI =
+    "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
   let appState = null;
   let loadedChapter = null;
   let loadedReciter = null;
@@ -71,6 +76,16 @@
   let playIndex = 0;
   let playToken = 0;
   let loadToken = 0;
+  let bookmarksOpen = false;
+  let lastReadAdvancePrevIdx = -1;
+  let lastReadAdvanceAt = 0;
+
+  // Pre-generated Talal Itani (Lewis) Surah audio + millisecond timings state
+  let itaniTimingsMap = null; // { "1": [[startMs, endMs], ...], ... }
+  let itaniTimingsPromise = null;
+  let itaniAudioEl = null;
+  let itaniAudioUnlocked = false;
+  let itaniRafId = null;
 
   // Word-by-Word Spotlight Mode state (100% millisecond-synced via QDC segments + 60fps rAF)
   let viewMode = "read"; // "read" (Verses) | "wbw" (Words)
@@ -95,11 +110,16 @@
     return getSelectedTranslation() === "en.sahih";
   }
 
+  function isItaniSelected() {
+    return getSelectedTranslation() === "en.itani";
+  }
+
   function syncVoiceModeLabels() {
     const modeSel = document.getElementById("quran-mode");
+    const itani = isItaniSelected();
     const saheeh = isSaheehSelected();
     if (modeSel) {
-      const label = saheeh ? "Ibrahim Walk" : "Device Voice";
+      const label = itani ? "Lewis" : saheeh ? "Ibrahim Walk" : "Device Voice";
       const biOpt = modeSel.querySelector('option[value="bilingual"]');
       const enOpt = modeSel.querySelector('option[value="english"]');
       if (biOpt) biOpt.textContent = `Arabic + English (${label})`;
@@ -107,8 +127,214 @@
     }
     const voiceWrap = document.getElementById("quran-device-voice-wrap");
     if (voiceWrap) {
-      voiceWrap.classList.toggle("hidden", saheeh);
+      voiceWrap.classList.toggle("hidden", itani || saheeh);
     }
+  }
+
+  function getItaniAudioEl() {
+    if (!itaniAudioEl) {
+      itaniAudioEl = new Audio();
+      itaniAudioEl.preload = "auto";
+    }
+    return itaniAudioEl;
+  }
+
+  function unlockItaniAudio() {
+    if (itaniAudioUnlocked || !isItaniSelected() || getVoiceMode() === "arabic") return;
+    const el = getItaniAudioEl();
+    try {
+      const hadSrc = Boolean(el.src && el.src !== SILENT_WAV_DATA_URI);
+      el.muted = true;
+      if (!hadSrc) el.src = SILENT_WAV_DATA_URI;
+      const p = el.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (!isPlaying || el.src === SILENT_WAV_DATA_URI) {
+            el.pause();
+          }
+          el.muted = false;
+          itaniAudioUnlocked = true;
+        }).catch(() => {
+          el.muted = false;
+        });
+      }
+    } catch (_) {
+      el.muted = false;
+    }
+  }
+
+  function getItaniSurahAudioUrl(chapter) {
+    return `${ITANI_LEWIS_BASE_URL}/${String(Number(chapter) || 1).padStart(3, "0")}.m4a`;
+  }
+
+  async function ensureItaniTimings() {
+    if (itaniTimingsMap) return itaniTimingsMap;
+    if (itaniTimingsPromise) return itaniTimingsPromise;
+    itaniTimingsPromise = fetch(`${ITANI_LEWIS_BASE_URL}/timings.json`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Timings HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((json) => {
+        itaniTimingsMap = json?.chapters || json || null;
+        return itaniTimingsMap;
+      })
+      .catch(() => {
+        itaniTimingsPromise = null;
+        return null;
+      });
+    return itaniTimingsPromise;
+  }
+
+  function primeItaniChapter(chapter) {
+    if (!chapter) return;
+    ensureItaniTimings().catch(() => {});
+    const el = getItaniAudioEl();
+    const url = getItaniSurahAudioUrl(chapter);
+    if (el.src !== url) {
+      el.src = url;
+      el.preload = "auto";
+      try { el.load(); } catch (_) {}
+    }
+  }
+
+  function stopItaniAudio() {
+    if (itaniRafId) {
+      cancelAnimationFrame(itaniRafId);
+      itaniRafId = null;
+    }
+    if (itaniAudioEl) {
+      itaniAudioEl.onended = null;
+      itaniAudioEl.onerror = null;
+      itaniAudioEl.muted = false;
+      try { itaniAudioEl.pause(); } catch (_) {}
+    }
+  }
+
+  async function playItaniAyahSegment(chapter, ayahNumber, token) {
+    const timings = await ensureItaniTimings();
+    if (token !== null && (!isPlaying || token !== playToken)) return true;
+    const list = timings?.[String(chapter)];
+    const seg = Array.isArray(list) ? list[Number(ayahNumber) - 1] : null;
+    if (!Array.isArray(seg) || seg.length < 2 || seg[1] <= seg[0]) {
+      return false;
+    }
+
+    const url = getItaniSurahAudioUrl(chapter);
+    const startSec = Math.max(0, seg[0] / 1000);
+    const endSec = Math.max(startSec + 0.05, seg[1] / 1000);
+    const el = getItaniAudioEl();
+
+    return new Promise((resolve) => {
+      let finished = false;
+      let safetyTimer = null;
+
+      const done = (ok) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(safetyTimer);
+        if (itaniRafId) {
+          cancelAnimationFrame(itaniRafId);
+          itaniRafId = null;
+        }
+        el.removeEventListener("seeked", onSeeked);
+        el.removeEventListener("loadedmetadata", onMeta);
+        el.onended = null;
+        el.onerror = null;
+        el.muted = false;
+        try { el.pause(); } catch (_) {}
+        resolve(ok);
+      };
+
+      const watchEnd = () => {
+        if (finished) return;
+        if (token !== null && (!isPlaying || token !== playToken)) {
+          done(true);
+          return;
+        }
+        if (el.currentTime >= endSec - 0.025 || el.ended) {
+          done(true);
+          return;
+        }
+        itaniRafId = requestAnimationFrame(watchEnd);
+      };
+
+      const startPlaying = () => {
+        if (finished) return;
+        if (token !== null && (!isPlaying || token !== playToken)) {
+          done(true);
+          return;
+        }
+        el.muted = false;
+        el.playbackRate = wbwSpeed;
+        el.play()
+          .then(() => {
+            if (!finished) itaniRafId = requestAnimationFrame(watchEnd);
+          })
+          .catch(() => done(false));
+      };
+
+      const onSeeked = () => {
+        clearTimeout(safetyTimer);
+        el.removeEventListener("seeked", onSeeked);
+        startPlaying();
+      };
+
+      const doSeek = () => {
+        if (finished) return;
+        if (el.readyState >= 1 && !el.seeking && Math.abs(el.currentTime - startSec) < 0.06) {
+          startPlaying();
+          return;
+        }
+        el.muted = true;
+        try { el.pause(); } catch (_) {}
+        el.addEventListener("seeked", onSeeked);
+        safetyTimer = setTimeout(() => {
+          if (!finished && !el.seeking) onSeeked();
+        }, 650);
+        try {
+          el.currentTime = startSec;
+        } catch (_) {
+          onSeeked();
+        }
+      };
+
+      const onMeta = () => {
+        el.removeEventListener("loadedmetadata", onMeta);
+        doSeek();
+      };
+
+      el.onended = () => done(true);
+      el.onerror = () => done(false);
+
+      if (el.src !== url) {
+        el.src = url;
+        el.preload = "auto";
+        try { el.load(); } catch (_) {}
+      }
+
+      if (el.readyState >= 1) {
+        doSeek();
+      } else {
+        el.muted = true;
+        el.addEventListener("loadedmetadata", onMeta);
+        safetyTimer = setTimeout(() => {
+          if (!finished && el.readyState < 1) done(false);
+        }, 4500);
+        el.play()
+          .then(() => {
+            if (!finished && el.readyState >= 1) {
+              el.removeEventListener("loadedmetadata", onMeta);
+              doSeek();
+            }
+          })
+          .catch(() => {
+            if (!finished && el.readyState < 1) {
+              // Wait briefly for loadedmetadata before falling back
+            }
+          });
+      }
+    });
   }
 
   function getSelectedDeviceVoiceId() {
@@ -126,7 +352,7 @@
   }
 
   function getAllDeviceVoices() {
-    if (!("speechSynthesis" in window)) return [];
+    if (!("speechSynthesis" in window)) return { english: [], other: [], total: 0 };
     const all = window.speechSynthesis.getVoices() || [];
     const seen = new Set();
     const unique = [];
@@ -453,8 +679,13 @@
     readBtn?.setAttribute("aria-selected", String(!isWbw));
     wbwBtn?.classList.toggle("active", isWbw);
     wbwBtn?.setAttribute("aria-selected", String(isWbw));
-    readBody?.classList.toggle("hidden", isWbw);
-    wbwBody?.classList.toggle("hidden", !isWbw);
+    if (bookmarksOpen) {
+      readBody?.classList.add("hidden");
+      wbwBody?.classList.add("hidden");
+    } else {
+      readBody?.classList.toggle("hidden", isWbw);
+      wbwBody?.classList.toggle("hidden", !isWbw);
+    }
   }
 
   function setViewMode(nextMode, save = true) {
@@ -474,7 +705,7 @@
       wbwActiveWordPos = 1;
       loadWbwForCurrentChapter(currentAyahs[playIndex]?.number || 1);
     } else if (currentAyahs.length) {
-      highlightAyah(playIndex);
+      requestAnimationFrame(() => highlightAyah(playIndex, { smooth: false }));
     }
   }
 
@@ -495,6 +726,9 @@
   function setStatus(message) {
     const body = document.getElementById("quran-body");
     if (body) {
+      body.classList.remove("has-ayahs");
+      body.style.removeProperty("--quran-center-pad-top");
+      body.style.removeProperty("--quran-center-pad-bottom");
       body.innerHTML = `<div class="empty-note">${escapeHtml(message)}</div>`;
     }
   }
@@ -534,9 +768,11 @@
         audio: audio?.ayahs?.[idx]?.audio || "",
         englishAudio: useWalk ? (enAudio?.ayahs?.[idx]?.audio || "") : ""
       }));
+      if (tr === "en.itani" && getVoiceMode() !== "arabic") {
+        primeItaniChapter(ch);
+      }
+      playIndex = Math.max(0, Math.min(playIndex, Math.max(0, currentAyahs.length - 1)));
       renderAyahs(currentAyahs);
-      const body = document.getElementById("quran-body");
-      if (body) body.scrollTop = 0;
       if (viewMode === "wbw") {
         wbwActiveWordPos = 1;
         await loadWbwForCurrentChapter(currentAyahs[playIndex]?.number || 1);
@@ -589,10 +825,49 @@
     return getBookmarks().some((b) => Number(b.chapter) === Number(chapter) && Number(b.ayah) === Number(ayahNum));
   }
 
+  function syncQuranCenterPadding() {
+    const container = document.getElementById("quran-body");
+    if (!container || !container.classList.contains("has-ayahs")) return;
+    const h = container.clientHeight;
+    if (h < 60) return;
+
+    const firstEl = document.getElementById("quran-ayah-0");
+    const lastEl = document.getElementById(`quran-ayah-${Math.max(0, currentAyahs.length - 1)}`);
+    const firstH = firstEl?.offsetHeight || 160;
+    const lastH = lastEl?.offsetHeight || 160;
+
+    const padTop = firstH >= h - 28 ? 16 : Math.max(16, Math.round((h - firstH) / 2));
+    const padBottom = lastH >= h - 28 ? 24 : Math.max(24, Math.round((h - lastH) / 2));
+    container.style.setProperty("--quran-center-pad-top", `${padTop}px`);
+    container.style.setProperty("--quran-center-pad-bottom", `${padBottom}px`);
+  }
+
+  function centerAyahInScroll(el, smooth = true) {
+    const container = document.getElementById("quran-body");
+    if (!container || !el || container.clientHeight < 60) return;
+    syncQuranCenterPadding();
+    const cRect = container.getBoundingClientRect();
+    const eRect = el.getBoundingClientRect();
+    const elTopInScroll = container.scrollTop + (eRect.top - cRect.top);
+    let targetTop;
+    if (eRect.height >= container.clientHeight - 24) {
+      // Very long ayah (e.g., 2:282): align top comfortably so reading starts from the beginning
+      targetTop = Math.max(0, elTopInScroll - 14);
+    } else {
+      targetTop = Math.max(0, elTopInScroll - (container.clientHeight - eRect.height) / 2);
+    }
+    container.scrollTo({
+      top: targetTop,
+      behavior: smooth ? "smooth" : "auto"
+    });
+  }
+
   function renderAyahs(ayahs, bannerMsg = "") {
     const body = document.getElementById("quran-body");
     if (!body) return;
     const ch = loadedChapter || getSelectedChapter();
+    playIndex = Math.max(0, Math.min(playIndex, Math.max(0, ayahs.length - 1)));
+    body.classList.toggle("has-ayahs", ayahs.length > 0);
 
     const note = bannerMsg ? `<div class="quran-offline-note">${escapeHtml(bannerMsg)}</div>` : "";
     body.innerHTML =
@@ -600,8 +875,9 @@
       ayahs
         .map((a, idx) => {
           const saved = isAyahBookmarked(ch, a.number);
+          const isCur = idx === playIndex;
           return `
-          <article class="ayah-card" id="quran-ayah-${idx}" data-idx="${idx}">
+          <article class="ayah-card ${isCur ? "is-current" : ""} ${isCur && isPlaying ? "is-playing" : ""}" id="quran-ayah-${idx}" data-idx="${idx}" tabindex="0" aria-current="${isCur ? "true" : "false"}">
             <div class="ayah-head">
               <span class="ayah-num">${ch}:${a.number}</span>
               <div class="ayah-head-actions">
@@ -638,8 +914,25 @@
       </nav>
       `;
 
+    body.querySelectorAll(".ayah-card").forEach((card) => {
+      card.addEventListener("click", (ev) => {
+        if (ev.target.closest("button, a, input, select")) return;
+        const idx = Number(card.getAttribute("data-idx"));
+        handleAyahCardClick(idx);
+      });
+      card.addEventListener("keydown", (ev) => {
+        if (ev.target.closest("button, a, input, select")) return;
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          const idx = Number(card.getAttribute("data-idx"));
+          handleAyahCardClick(idx);
+        }
+      });
+    });
+
     body.querySelectorAll("[data-bm-idx]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
         const idx = Number(btn.getAttribute("data-bm-idx"));
         toggleAyahBookmark(idx);
       });
@@ -651,14 +944,84 @@
         goToSurah(nextCh);
       });
     });
+
+    if (viewMode === "read" && !bookmarksOpen && ayahs.length) {
+      requestAnimationFrame(() => highlightAyah(playIndex, { smooth: false }));
+    }
   }
 
-  function highlightAyah(idx) {
-    document.querySelectorAll(".ayah-card.is-playing").forEach((el) => el.classList.remove("is-playing"));
-    const el = document.getElementById(`quran-ayah-${idx}`);
+  function highlightAyah(idx, { smooth = true } = {}) {
+    if (!currentAyahs.length) return;
+    const clamped = Math.max(0, Math.min(Number(idx) || 0, currentAyahs.length - 1));
+    document.querySelectorAll(".ayah-card.is-current, .ayah-card.is-playing").forEach((el) => {
+      el.classList.remove("is-current", "is-playing");
+      el.setAttribute("aria-current", "false");
+    });
+    const el = document.getElementById(`quran-ayah-${clamped}`);
     if (el) {
-      el.classList.add("is-playing");
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("is-current");
+      if (isPlaying) el.classList.add("is-playing");
+      el.setAttribute("aria-current", "true");
+      centerAyahInScroll(el, smooth);
+    }
+  }
+
+  async function stepReadAyah(delta) {
+    if (!currentAyahs.length) return;
+    const ch = loadedChapter || getSelectedChapter();
+    const wasPlaying = isPlaying;
+    const prevIdx = playIndex;
+    const targetIdx = playIndex + delta;
+
+    if (targetIdx < 0) {
+      if (ch > 1) await goToSurah(ch - 1, { autoPlay: wasPlaying });
+      return;
+    }
+    if (targetIdx >= currentAyahs.length) {
+      if (ch < 114) await goToSurah(ch + 1, { autoPlay: wasPlaying });
+      return;
+    }
+
+    global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
+    if (delta > 0) {
+      lastReadAdvancePrevIdx = prevIdx;
+      lastReadAdvanceAt = performance.now();
+    } else {
+      lastReadAdvancePrevIdx = -1;
+      lastReadAdvanceAt = 0;
+    }
+    playIndex = targetIdx;
+    if (wasPlaying) {
+      startListening(playIndex);
+    } else {
+      highlightAyah(playIndex, { smooth: true });
+    }
+  }
+
+  function handleAyahCardClick(idx) {
+    if (!currentAyahs.length || viewMode !== "read") return;
+    const safeIdx = Math.max(0, Math.min(Number(idx) || 0, currentAyahs.length - 1));
+
+    // Clicking the current centered ayah advances to the next ayah (matching Words mode!).
+    // Also guard rapid taps while the previous card is still sliding out of center.
+    const rapidFollowUp =
+      safeIdx === lastReadAdvancePrevIdx &&
+      performance.now() - lastReadAdvanceAt < 380;
+
+    if (safeIdx === playIndex || rapidFollowUp) {
+      stepReadAyah(1);
+      return;
+    }
+
+    const wasPlaying = isPlaying;
+    lastReadAdvancePrevIdx = -1;
+    lastReadAdvanceAt = 0;
+    global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
+    playIndex = safeIdx;
+    if (wasPlaying) {
+      startListening(playIndex);
+    } else {
+      highlightAyah(playIndex, { smooth: true });
     }
   }
 
@@ -701,6 +1064,7 @@
     }
     wbwSeekReady = true;
     audioPreloadCache.clear();
+    stopItaniAudio();
     if ("speechSynthesis" in window) {
       activeUtterance = null;
       window.speechSynthesis.cancel();
@@ -794,14 +1158,23 @@
 
     const strip = document.getElementById("wbw-word-strip");
     if (strip) {
+      let activeChip = null;
       strip.querySelectorAll(".wbw-chip").forEach((chip) => {
         const isCurrent = Number(chip.getAttribute("data-wbw-pos")) === word.position;
         chip.classList.toggle("is-active", isCurrent);
         chip.setAttribute("aria-current", isCurrent ? "true" : "false");
-        if (isCurrent && scrollChip) {
-          chip.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-        }
+        if (isCurrent) activeChip = chip;
       });
+      // Scroll ONLY inside the word strip itself — and ONLY when the chips actually overflow the strip!
+      // Never call chip.scrollIntoView(), which scrolls the outer modal and shifts the card under your finger.
+      if (activeChip && scrollChip && strip.scrollHeight > strip.clientHeight + 2) {
+        const chipTop = activeChip.offsetTop;
+        const chipBot = chipTop + activeChip.offsetHeight;
+        const targetTop = Math.max(0, chipTop - (strip.clientHeight - activeChip.offsetHeight) / 2);
+        if (chipTop < strip.scrollTop + 4 || chipBot > strip.scrollTop + strip.clientHeight - 4) {
+          strip.scrollTo({ top: targetTop, behavior: "smooth" });
+        }
+      }
     }
   }
 
@@ -1042,6 +1415,9 @@
 
     document.getElementById("wbw-prev-btn")?.addEventListener("click", () => stepWbwAyah(-1));
     document.getElementById("wbw-next-btn")?.addEventListener("click", () => stepWbwAyah(1));
+
+    // Keep the Words stage neatly anchored at top when changing ayahs without jumping mid-click
+    container.scrollTop = 0;
   }
 
   async function stepWbwAyah(delta) {
@@ -1118,17 +1494,25 @@
 
     renderWbwCard();
     syncWbwPlaybackButtons();
+    if (mode === "bilingual") {
+      if (loadedTranslation === "en.itani") primeItaniChapter(ch);
+      else if (loadedTranslation === "en.sahih" && ayah?.englishAudio) preloadAudioUrl(ayah.englishAudio);
+    }
     startWbwChapterAudioAt(timing.startMs / 1000, token);
   }
 
   async function runWbwEnglishOnlyLoop(token) {
+    const ch = loadedChapter || getSelectedChapter();
+    if (loadedTranslation === "en.itani") primeItaniChapter(ch);
     while (isPlaying && token === playToken) {
       const ayah = currentAyahs[playIndex];
       if (!ayah) break;
       renderWbwCard();
+      const nextAyah = currentAyahs[playIndex + 1];
+      if (loadedTranslation === "en.sahih" && nextAyah?.englishAudio) preloadAudioUrl(nextAyah.englishAudio);
       const ctxBox = document.getElementById("wbw-verse-context");
       ctxBox?.classList.add("is-speaking-en");
-      await playEnglishVoice(ayah);
+      await playEnglishVoice(ayah, token);
       ctxBox?.classList.remove("is-speaking-en");
       if (!isPlaying || token !== playToken) return;
 
@@ -1332,12 +1716,12 @@
     const mode = getVoiceMode();
     const flow = getPlaybackFlow();
 
-    // Bilingual mode: pause Arabic chapter audio, speak English translation, then loop or continue
+    // Bilingual mode: pause Arabic chapter audio, speak English translation, then continue
     if (mode === "bilingual" && ayah) {
       try { el?.pause(); } catch (_) {}
       const ctxBox = document.getElementById("wbw-verse-context");
       ctxBox?.classList.add("is-speaking-en");
-      await playEnglishVoice(ayah);
+      await playEnglishVoice(ayah, token);
       ctxBox?.classList.remove("is-speaking-en");
       if (!isPlaying || token !== playToken) return;
     }
@@ -1370,6 +1754,7 @@
       wbwAdvancing = false;
 
       if (mode === "bilingual") {
+        if (loadedTranslation === "en.sahih" && nextAyah?.englishAudio) preloadAudioUrl(nextAyah.englishAudio);
         const nextTiming = wbwChapterData?.timingsByAyah?.get(nextAyah.number);
         seekWbwAudioAndSync((nextTiming?.startMs || 0) / 1000, token);
       } else {
@@ -1401,16 +1786,21 @@
         await goToSurah((loadedChapter || 1) + 1, { autoPlay: true });
         return;
       }
+      playIndex = Math.max(0, currentAyahs.length - 1);
       stopListening();
+      if (viewMode === "read") highlightAyah(playIndex, { smooth: true });
       return;
     }
     const ayah = currentAyahs[playIndex];
     const mode = getVoiceMode();
     highlightAyah(playIndex);
 
-    // Preload the matching English MP3 & next ayah while current ayah plays so transitions have zero buffering pause
-    if (mode === "bilingual" && loadedTranslation === "en.sahih" && ayah.englishAudio) {
-      preloadAudioUrl(ayah.englishAudio);
+    // Preload next Arabic MP3 & matching English audio while current ayah plays so transitions have zero buffering pause
+    if (mode === "bilingual") {
+      if (loadedTranslation === "en.itani") primeItaniChapter(loadedChapter || getSelectedChapter());
+      else if (loadedTranslation === "en.sahih" && ayah.englishAudio) preloadAudioUrl(ayah.englishAudio);
+    } else if (mode === "english" && loadedTranslation === "en.itani") {
+      primeItaniChapter(loadedChapter || getSelectedChapter());
     }
     const nextAyah = currentAyahs[playIndex + 1];
     if (nextAyah) {
@@ -1426,7 +1816,7 @@
     }
 
     if (mode === "bilingual" || mode === "english") {
-      await playEnglishVoice(ayah);
+      await playEnglishVoice(ayah, token);
       if (!isPlaying || token !== playToken) return;
     }
 
@@ -1435,6 +1825,9 @@
       isPlaying = false;
       setNextEnabled(playIndex < currentAyahs.length);
       syncWbwPlaybackButtons();
+      if (playIndex < currentAyahs.length && viewMode === "read") {
+        highlightAyah(playIndex, { smooth: true });
+      }
       return;
     }
     await wait(180);
@@ -1476,12 +1869,19 @@
     });
   }
 
-  async function playEnglishVoice(ayah) {
-    // Only use Ibrahim Walk studio audio when Saheeh International is selected; otherwise use device voice
+  async function playEnglishVoice(ayah, token = null) {
+    // 1. Clear Qur'an (Talal Itani): pre-generated Lewis (en-gb · 0.9x) Surah .m4a stream
+    if (loadedTranslation === "en.itani") {
+      const ch = loadedChapter || getSelectedChapter();
+      const ok = await playItaniAyahSegment(ch, ayah.number, token);
+      if (ok || (token !== null && (!isPlaying || token !== playToken))) return;
+    }
+    // 2. Saheeh International (Standard): Ibrahim Walk studio MP3
     if (loadedTranslation === "en.sahih" && ayah.englishAudio) {
       const ok = await playAudioUrl(ayah.englishAudio);
-      if (ok) return;
+      if (ok || (token !== null && (!isPlaying || token !== playToken))) return;
     }
+    // 3. All other translations (and offline fallback): Device Voice
     if (ayah.translation) {
       await speakEnglish(ayah.translation);
     }
@@ -1511,10 +1911,9 @@
           utt.voice = voice;
           utt.lang = voice.lang || "en-US";
         } else {
-          // Do NOT force utt.voice so iOS/Android/desktop use the user's OS default voice setting
           utt.lang = /^en/i.test(navigator.language || "") ? navigator.language : "en-US";
         }
-        utt.rate = 0.94;
+        utt.rate = wbwSpeed === 0.75 ? 0.78 : 0.94;
         activeUtterance = utt;
         let done = false;
         const finish = () => {
@@ -1598,13 +1997,26 @@
     } else {
       playIndex = idx;
       addBookmarkAt(ch, ayahNum, true);
+      if (viewMode === "read" && !isPlaying) {
+        highlightAyah(playIndex, { smooth: true });
+      }
     }
   }
 
-  function saveBookmark(showFeedback = true) {
-    if (!appState) return;
-    const ayahNumber = currentAyahs[Math.max(0, Math.min(playIndex, currentAyahs.length - 1))]?.number || 1;
-    addBookmarkAt(getSelectedChapter(), ayahNumber, showFeedback);
+  function formatBookmarkTime(ts) {
+    const n = Number(ts);
+    if (!Number.isFinite(n) || n <= 0) return "Saved earlier";
+    try {
+      return new Intl.DateTimeFormat(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      }).format(new Date(n));
+    } catch (_) {
+      return new Date(n).toLocaleString();
+    }
   }
 
   function removeBookmarkById(id) {
@@ -1620,13 +2032,125 @@
     if (!appState) return;
     appState.quran.bookmarks = [];
     global.DhikrFarmStore.saveState(appState);
+    global.DhikrFarmSound?.haptic("light", appState.settings?.hapticsEnabled !== false);
     syncAyahBookmarkButtons();
     renderBookmarkStatus("All bookmarks cleared.");
+  }
+
+  function setBookmarksScreenOpen(open) {
+    bookmarksOpen = Boolean(open);
+    const readerHead = document.getElementById("quran-reader-head");
+    const bmHead = document.getElementById("quran-bookmarks-head");
+    const actionsBar = document.getElementById("quran-actions-bar");
+    const optsPanel = document.getElementById("quran-options-panel");
+    const bmView = document.getElementById("quran-bookmarks-view");
+
+    readerHead?.classList.toggle("hidden", bookmarksOpen);
+    bmHead?.classList.toggle("hidden", !bookmarksOpen);
+    actionsBar?.classList.toggle("hidden", bookmarksOpen);
+    optsPanel?.classList.toggle("bm-screen-hidden", bookmarksOpen);
+    bmView?.classList.toggle("hidden", !bookmarksOpen);
+
+    syncViewModeUI();
+
+    if (bookmarksOpen) {
+      renderBookmarksScreen();
+      if (bmView) bmView.scrollTop = 0;
+    } else if (viewMode === "read" && currentAyahs.length) {
+      requestAnimationFrame(() => highlightAyah(playIndex, { smooth: false }));
+    }
+  }
+
+  function closeBookmarksIfOpen() {
+    if (!bookmarksOpen) return false;
+    setBookmarksScreenOpen(false);
+    return true;
+  }
+
+  function renderBookmarksScreen() {
+    const view = document.getElementById("quran-bookmarks-view");
+    const sub = document.getElementById("quran-bookmarks-sub");
+    const list = getBookmarks();
+
+    if (sub) {
+      if (!list.length) sub.textContent = "No bookmarks saved yet";
+      else if (list.length === 1) sub.textContent = "1 saved bookmark";
+      else sub.textContent = `${list.length} saved bookmarks`;
+    }
+    if (!view) return;
+
+    if (!list.length) {
+      view.innerHTML = `
+        <div class="quran-bm-empty">
+          <span class="material-symbols-rounded mi quran-bm-empty-ic" aria-hidden="true">bookmark_add</span>
+          <h3>No Bookmarks Yet</h3>
+          <p>Tap the bookmark icon on any ayah while reading to save your spot here.</p>
+        </div>
+      `;
+      return;
+    }
+
+    view.innerHTML = `
+      <div class="quran-bm-list" role="list">
+        ${list
+          .map((b) => {
+            const ch = Number(b.chapter) || 1;
+            const ayahNum = Number(b.ayah) || 1;
+            const surahName = getChapterName(ch);
+            const timeLabel = formatBookmarkTime(b.savedAt);
+            return `
+              <div class="quran-bm-card" role="listitem">
+                <button class="quran-bm-jump" type="button" data-jump-bm-id="${escapeHtml(b.id)}">
+                  <div class="quran-bm-main">
+                    <div class="quran-bm-top">
+                      <span class="quran-bm-surah">${ch}. ${escapeHtml(surahName)}</span>
+                      <span class="quran-bm-ayah-pill">Ayah ${ayahNum}</span>
+                    </div>
+                    <div class="quran-bm-time">
+                      <span class="material-symbols-rounded mi" aria-hidden="true">schedule</span>
+                      <span>${escapeHtml(timeLabel)}</span>
+                    </div>
+                  </div>
+                </button>
+                <button class="quran-bm-del-btn" type="button" data-del-bm-id="${escapeHtml(b.id)}" title="Delete bookmark" aria-label="Delete bookmark for ${ch}. ${escapeHtml(surahName)} Ayah ${ayahNum}">
+                  <span class="material-symbols-rounded mi" aria-hidden="true">delete</span>
+                </button>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+      <div class="quran-bm-footer">
+        <button class="sv-btn sv-btn-danger btn-with-icon" id="quran-clear-bm-btn" type="button">
+          <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">delete_sweep</span>
+          <span>Clear All Bookmarks</span>
+        </button>
+      </div>
+    `;
+
+    view.querySelectorAll("[data-jump-bm-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-jump-bm-id");
+        const bm = getBookmarks().find((x) => x.id === id);
+        if (bm) jumpToBookmark(bm);
+      });
+    });
+
+    view.querySelectorAll("[data-del-bm-id]").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const id = btn.getAttribute("data-del-bm-id");
+        if (id) removeBookmarkById(id);
+      });
+    });
+
+    document.getElementById("quran-clear-bm-btn")?.addEventListener("click", clearBookmark);
   }
 
   async function jumpToBookmark(bm) {
     if (!bm) return;
     global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
+    setBookmarksScreenOpen(false);
     const chSel = document.getElementById("quran-chapter");
     const recSel = document.getElementById("quran-reciter");
     const trSel = document.getElementById("quran-translation");
@@ -1639,48 +2163,46 @@
     if (flowSel) flowSel.value = bm.flow || appState?.quran?.flow || "auto-next";
     syncVoiceModeLabels();
 
+    playIndex = Math.max(0, (bm.ayah || 1) - 1);
     await loadChapter(
       bm.chapter || 1,
       recSel?.value || "ar.alafasy",
       trSel?.value || "en.itani"
     );
-    playIndex = Math.max(0, (bm.ayah || 1) - 1);
+    playIndex = Math.max(0, Math.min((bm.ayah || 1) - 1, Math.max(0, currentAyahs.length - 1)));
     if (viewMode === "wbw") {
       wbwActiveWordPos = 1;
       await ensureWbwPageForAyah(bm.chapter || 1, bm.ayah || 1).catch(() => {});
       renderWbwCard();
     } else {
-      highlightAyah(playIndex);
+      requestAnimationFrame(() => highlightAyah(playIndex, { smooth: false }));
     }
   }
 
   function renderBookmarksBar() {
-    const sel = document.getElementById("quran-bookmarks-select");
-    if (!sel) return;
+    const badge = document.getElementById("quran-bm-count");
+    const btn = document.getElementById("quran-bookmarks-btn");
     const list = getBookmarks();
-    sel.classList.toggle("hidden", list.length === 0);
-    if (!list.length) {
-      sel.innerHTML = "";
-      return;
+    if (badge) {
+      badge.textContent = String(list.length);
+      badge.classList.toggle("hidden", list.length === 0);
     }
-    sel.innerHTML =
-      `<option value="">Bookmarks (${list.length})</option>` +
-      list
-        .map(
-          (b) =>
-            `<option value="${escapeHtml(b.id)}">${escapeHtml(getChapterName(b.chapter))} ${b.chapter}:${b.ayah}</option>`
-        )
-        .join("");
-    sel.value = "";
+    if (btn) {
+      btn.setAttribute(
+        "aria-label",
+        list.length ? `Open saved bookmarks (${list.length})` : "Open saved bookmarks"
+      );
+    }
+    if (bookmarksOpen) {
+      renderBookmarksScreen();
+    }
   }
 
   function renderBookmarkStatus(tempText = null) {
     const label = document.getElementById("quran-bookmark-label");
-    const clearBtn = document.getElementById("quran-clear-bm-btn");
     const list = getBookmarks();
     const latest = list[0] || null;
 
-    if (clearBtn) clearBtn.disabled = !latest;
     renderBookmarksBar();
 
     if (!label) return;
@@ -1755,18 +2277,38 @@
     document.getElementById("quran-view-read-btn")?.addEventListener("click", () => setViewMode("read", true));
     document.getElementById("quran-view-wbw-btn")?.addEventListener("click", () => setViewMode("wbw", true));
     window.addEventListener("keydown", (ev) => {
-      if (viewMode !== "wbw") return;
+      if (bookmarksOpen) return;
       const modal = document.getElementById("quran-modal");
       if (!modal || modal.classList.contains("hidden")) return;
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (ev.key === "ArrowLeft") {
-        ev.preventDefault();
-        stepWbwAyah(-1);
-      } else if (ev.key === "ArrowRight") {
-        ev.preventDefault();
-        stepWbwAyah(1);
+      if (viewMode === "wbw") {
+        if (ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          stepWbwAyah(-1);
+        } else if (ev.key === "ArrowRight") {
+          ev.preventDefault();
+          stepWbwAyah(1);
+        }
+      } else if (viewMode === "read") {
+        if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          stepReadAyah(-1);
+        } else if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
+          ev.preventDefault();
+          stepReadAyah(1);
+        }
       }
+    });
+    let resizeCenterTimer = null;
+    window.addEventListener("resize", () => {
+      if (viewMode !== "read" || bookmarksOpen || !currentAyahs.length) return;
+      const modal = document.getElementById("quran-modal");
+      if (!modal || modal.classList.contains("hidden")) return;
+      clearTimeout(resizeCenterTimer);
+      resizeCenterTimer = setTimeout(() => {
+        highlightAyah(playIndex, { smooth: false });
+      }, 90);
     });
     populateDeviceVoices(true);
     if ("speechSynthesis" in window) {
@@ -1802,12 +2344,18 @@
       stopListening(false);
       speakEnglish("In the name of God, the Gracious, the Merciful.");
     });
-    modeSelect?.addEventListener("change", saveQuranPrefs);
+    modeSelect?.addEventListener("change", () => {
+      saveQuranPrefs();
+      if (isItaniSelected() && getVoiceMode() !== "arabic") {
+        primeItaniChapter(loadedChapter || getSelectedChapter());
+      }
+    });
     flowSelect?.addEventListener("change", saveQuranPrefs);
     speedSelect?.addEventListener("change", () => {
       wbwSpeed = getPlaybackSpeed();
       if (wbwAudioEl) wbwAudioEl.playbackRate = wbwSpeed;
       if (audioEl) audioEl.playbackRate = wbwSpeed;
+      if (itaniAudioEl) itaniAudioEl.playbackRate = wbwSpeed;
       saveQuranPrefs();
     });
 
@@ -1819,22 +2367,25 @@
     });
 
     document.getElementById("quran-listen-btn")?.addEventListener("click", () => {
+      unlockItaniAudio();
       if (isPlaying) {
         stopListening();
       } else {
         startListening(playIndex);
       }
     });
-    document.getElementById("quran-next-btn")?.addEventListener("click", playNextManual);
-    document.getElementById("quran-save-bm-btn")?.addEventListener("click", () => saveBookmark(true));
-    document.getElementById("quran-bookmarks-select")?.addEventListener("change", (ev) => {
-      const id = ev.target.value;
-      if (!id) return;
-      const bm = getBookmarks().find((x) => x.id === id);
-      ev.target.value = "";
-      if (bm) jumpToBookmark(bm);
+    document.getElementById("quran-next-btn")?.addEventListener("click", () => {
+      unlockItaniAudio();
+      playNextManual();
     });
-    document.getElementById("quran-clear-bm-btn")?.addEventListener("click", clearBookmark);
+    document.getElementById("quran-bookmarks-btn")?.addEventListener("click", () => {
+      global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
+      setBookmarksScreenOpen(true);
+    });
+    document.getElementById("quran-bookmarks-back-btn")?.addEventListener("click", () => {
+      global.DhikrFarmSound?.haptic("light", appState?.settings?.hapticsEnabled !== false);
+      setBookmarksScreenOpen(false);
+    });
 
     // Collapsible options drawer (collapsed by default on mobile to maximize reading space!)
     const optsPanel = document.getElementById("quran-options-panel");
@@ -1858,12 +2409,25 @@
       if (!optsPanel?.classList.contains("is-collapsed")) {
         populateDeviceVoices();
       }
+      if (viewMode === "read" && !bookmarksOpen && currentAyahs.length) {
+        requestAnimationFrame(() => highlightAyah(playIndex, { smooth: true }));
+      }
     });
 
     // Tapping the active Surah name in the header also opens/closes options for quick Surah switching
     document.getElementById("quran-active-surah")?.addEventListener("click", () => {
       optsPanel?.classList.toggle("is-collapsed");
       syncOptionsBtn();
+      if (viewMode === "read" && !bookmarksOpen && currentAyahs.length) {
+        requestAnimationFrame(() => highlightAyah(playIndex, { smooth: true }));
+      }
+    });
+
+    document.fonts?.ready?.then(() => {
+      const modal = document.getElementById("quran-modal");
+      if (viewMode === "read" && !bookmarksOpen && currentAyahs.length && modal && !modal.classList.contains("hidden")) {
+        highlightAyah(playIndex, { smooth: false });
+      }
     });
 
     populateDeviceVoices();
@@ -1872,6 +2436,7 @@
   }
 
   function onOpen() {
+    setBookmarksScreenOpen(false);
     // Always default options to hidden on mobile phones when opening Quran for maximum reading space
     const optsPanel = document.getElementById("quran-options-panel");
     const optsToggle = document.getElementById("quran-toggle-options-btn");
@@ -1893,6 +2458,8 @@
       loadChapter(ch, rec, tr);
     } else if (viewMode === "wbw") {
       loadWbwForCurrentChapter(currentAyahs[playIndex]?.number || 1);
+    } else if (currentAyahs.length) {
+      requestAnimationFrame(() => highlightAyah(playIndex, { smooth: false }));
     }
   }
 
@@ -1905,12 +2472,14 @@
 
   function onClose() {
     stopListening();
+    setBookmarksScreenOpen(false);
   }
 
   global.DhikrFarmQuran = {
     initQuranUI,
     setState,
     onOpen,
-    onClose
+    onClose,
+    closeBookmarksIfOpen
   };
 })(window);

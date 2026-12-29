@@ -160,8 +160,8 @@
   ];
 
   const QURAN_TRANSLATIONS = [
-    { id: "en.itani", name: "Clear Qur'an (Talal Itani — Modern)" },
-    { id: "en.sahih", name: "Saheeh International (Standard)" },
+    { id: "en.itani", name: "Clear Qur'an (Talal Itani — Lewis Voice)" },
+    { id: "en.sahih", name: "Saheeh International (Ibrahim Walk)" },
     { id: "en.wahiduddin", name: "Wahiduddin Khan (Smooth Modern)" },
     { id: "en.asad", name: "Muhammad Asad (Literary)" },
     { id: "en.yusufali", name: "Abdullah Yusuf Ali (Classic)" },

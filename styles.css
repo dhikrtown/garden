@@ -52,8 +52,7 @@ body {
 
 input,
 textarea,
-select,
-.ayah-card {
+select {
   user-select: text;
   -webkit-user-select: text;
 }
@@ -362,27 +361,20 @@ canvas,
 
 .planting-hud {
   width: min(96vw, 760px);
-  padding: 12px 16px 10px;
-}
-
-.planting-hud-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  padding: 10px 14px 10px;
 }
 
 .planting-dhikr-meta {
   min-width: 0;
-  flex: 1;
+  width: 100%;
 }
 
-/* WCAG AAA-readable generous Transliteration & English, with compact planted badge */
+/* Transliteration leads; English translation matches the compact size of Arabic */
 .planting-dhikr-name {
   font-family: var(--font-ui);
-  font-size: clamp(1.22rem, 4.4vw, 1.62rem);
+  font-size: clamp(1.28rem, 4.7vw, 1.7rem);
   font-weight: 800;
-  line-height: 1.26;
+  line-height: 1.24;
   letter-spacing: -0.01em;
   color: #1f1106;
   margin-bottom: 4px;
@@ -390,49 +382,49 @@ canvas,
 }
 
 .planting-dhikr-name.is-long {
-  font-size: clamp(1.02rem, 3.2vw, 1.24rem);
-  line-height: 1.26;
+  font-size: clamp(1.06rem, 3.5vw, 1.32rem);
+  line-height: 1.24;
 }
 
 .planting-dhikr-meaning {
   margin-top: 2px;
-  font-size: clamp(0.98rem, 3vw, 1.12rem);
+  font-size: 0.94rem;
   font-weight: 700;
-  line-height: 1.38;
+  line-height: 1.36;
   color: #462e19;
 }
 
 .planting-dhikr-arabic {
   margin-top: 3px;
   font-family: var(--font-arabic);
-  font-size: 1.06rem;
-  line-height: 1.35;
+  font-size: 0.94rem;
+  line-height: 1.36;
   color: #344e26;
 }
 
-.planting-counter-badge {
-  text-align: center;
-  padding: 4px 10px;
+.planting-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.planting-progress-row .sv-progress-track {
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+
+.planting-count-inline {
+  flex-shrink: 0;
+  padding: 2px 8px;
   background: var(--wood-dark);
   color: #ffe88c;
   border: 2px solid var(--wood-light);
   border-radius: 4px;
+  font-family: var(--font-pixel);
+  font-size: 1.18rem;
+  line-height: 1.05;
   white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.counter-label {
-  display: block;
-  font-family: var(--font-pixel);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  color: #e6c284;
-}
-
-.planting-counter-badge strong {
-  font-family: var(--font-pixel);
-  font-size: 1.3rem;
-  line-height: 1;
 }
 
 .sv-progress-track {
@@ -1375,10 +1367,6 @@ button:disabled {
   font-size: 1.2rem;
 }
 
-.quran-clear-bm-span {
-  grid-column: 1 / -1;
-}
-
 .quran-voice-picker {
   display: flex;
   align-items: stretch;
@@ -1393,7 +1381,9 @@ button:disabled {
 
 .quran-voice-test-btn {
   flex-shrink: 0;
-  padding: 5px 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 5px 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1445,16 +1435,197 @@ button:disabled {
   border-bottom: 3px solid var(--wood-dark);
 }
 
-.quran-bm-select {
-  width: auto;
-  max-width: 190px;
-  min-height: 44px;
-  padding: 6px 10px;
-  font-size: 0.88rem;
+.quran-bm-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.quran-bm-open-btn {
+  position: relative;
+}
+
+.quran-bm-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #5b3105;
+  color: #fff8e3;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.quran-bm-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.quran-bm-empty {
+  margin: auto 0;
+  padding: 28px 18px;
+  text-align: center;
   background: var(--parchment-card);
-  border: 2px solid var(--wood-dark);
+  border: 2px dashed var(--wood-mid);
+  border-radius: 10px;
+  color: var(--ink-muted);
+}
+
+.quran-bm-empty-ic {
+  font-size: 2.4rem;
+  color: var(--wood-mid);
+  margin-bottom: 6px;
+}
+
+.quran-bm-empty h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-pixel);
+  font-size: 1.5rem;
   color: var(--wood-dark);
+}
+
+.quran-bm-empty p {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.quran-bm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quran-bm-card {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 6px;
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-radius: 8px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.quran-bm-card:hover {
+  border-color: var(--wood-dark);
+  background: #fff9e5;
+}
+
+.quran-bm-jump {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--wood-dark);
+}
+
+.quran-bm-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.quran-bm-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quran-bm-surah {
+  font-family: var(--font-pixel);
+  font-size: 1.32rem;
+  line-height: 1.1;
+  color: var(--wood-dark);
+}
+
+.quran-bm-ayah-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e6f4d2;
+  border: 2px solid #48832c;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #16330c;
+}
+
+.quran-bm-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.quran-bm-time .mi {
+  font-size: 0.96rem;
+}
+
+.quran-bm-del-btn {
+  flex-shrink: 0;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid #8a2315;
+  border-radius: 6px;
+  background: #fce4df;
+  color: #8a2315;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.1s ease;
+}
+
+.quran-bm-del-btn:hover {
+  background: #b43220;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.quran-bm-del-btn .mi {
+  font-size: 1.25rem;
+}
+
+.quran-bm-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 2px dashed rgba(122, 68, 32, 0.3);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.quran-bm-footer .sv-btn {
+  min-height: 44px;
 }
 
 .quran-primary-btns {
@@ -1524,7 +1695,8 @@ button:disabled {
   border-bottom: 2px solid var(--wood-mid);
 }
 
-.quran-options-panel.is-collapsed {
+.quran-options-panel.is-collapsed,
+.quran-options-panel.bm-screen-hidden {
   display: none;
 }
 
@@ -1540,18 +1712,30 @@ button:disabled {
   flex-direction: column;
   gap: 10px;
   flex: 1;
+  overscroll-behavior: contain;
+}
+
+.sv-modal-body.quran-scroll.has-ayahs {
+  padding-top: var(--quran-center-pad-top, clamp(80px, 22dvh, 190px));
+  padding-bottom: var(--quran-center-pad-bottom, clamp(100px, 26dvh, 230px));
 }
 
 /* ============ QURAN WORD-BY-WORD SPOTLIGHT MODE (LEFT-TO-RIGHT + 100% SYNCED) ============ */
 .quran-wbw-stage {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   gap: 12px;
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .wbw-card {
+  width: 100%;
+  max-width: 720px;
+  margin: auto 0;
   background: var(--parchment-card);
   border: 3px solid var(--wood-mid);
   border-radius: 10px;
@@ -1625,6 +1809,7 @@ button:disabled {
 
 .wbw-spotlight-hero {
   width: calc(100% - 28px);
+  min-height: 210px;
   margin: 0 14px;
   padding: 12px 16px 16px;
   background: linear-gradient(180deg, #fffef9 0%, #faf0d4 100%);
@@ -1639,6 +1824,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-start;
   gap: 4px;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
@@ -1716,8 +1902,10 @@ button:disabled {
 }
 
 .wbw-word-strip {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   direction: ltr;
   gap: 8px;
   max-height: 176px;
@@ -1880,6 +2068,8 @@ button:disabled {
 }
 
 .wbw-nav-bar {
+  width: 100%;
+  max-width: 720px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -1907,11 +2097,32 @@ button:disabled {
   background: var(--parchment-card);
   border: 2px solid var(--wood-mid);
   border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+
+.ayah-card:hover {
+  border-color: var(--wood-dark);
+}
+
+.ayah-card:active {
+  transform: scale(0.992);
+}
+
+.ayah-card.is-current {
+  background: #fff3bd;
+  border-color: var(--wood-dark);
+  box-shadow: 0 0 0 1px var(--wood-dark), 0 6px 16px rgba(48, 30, 10, 0.14);
 }
 
 .ayah-card.is-playing {
   background: #fff3bd;
-  border: 3px solid var(--wood-dark);
+  border-color: #48832c;
+  box-shadow: 0 0 0 2px #48832c, 0 6px 16px rgba(48, 30, 10, 0.16);
 }
 
 .ayah-head {
@@ -2392,19 +2603,23 @@ button:disabled {
   }
 
   .planting-hud {
-    padding: 10px 12px 8px;
+    padding: 9px 11px 8px;
   }
 
   .planting-dhikr-name {
-    font-size: 1.34rem;
+    font-size: 1.38rem;
+  }
+
+  .planting-dhikr-name.is-long {
+    font-size: 1.12rem;
   }
 
   .planting-dhikr-meaning {
-    font-size: 0.98rem;
+    font-size: 0.9rem;
   }
 
   .planting-dhikr-arabic {
-    font-size: 1.02rem;
+    font-size: 0.9rem;
   }
 
   .ayah-arabic {
@@ -2429,9 +2644,9 @@ button:disabled {
     flex: 1 1 auto;
   }
 
-  .quran-bm-select {
-    max-width: 155px;
-    font-size: 0.84rem;
+  .quran-bm-footer .sv-btn {
+    width: 100%;
+    justify-content: center;
   }
 
   .wbw-card-head {
@@ -2452,17 +2667,12 @@ button:disabled {
     margin: 0 10px;
   }
 
-  .wbw-head-spacer {
-    display: none;
+  .wbw-spotlight-hero {
+    min-height: 186px;
   }
 
-  .wbw-ayah-counter {
-    align-items: flex-start;
-    text-align: left;
-  }
-
-  .planting-counter-badge strong {
-    font-size: 1.16rem;
+  .planting-count-inline {
+    font-size: 1.1rem;
   }
 
   .planting-grid {

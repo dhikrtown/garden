@@ -1,6 +1,7 @@
 /* Dhikr Farm — Offline-First PWA Service Worker */
-const SHELL_CACHE = "dhikr-farm-shell-v45";
+const SHELL_CACHE = "dhikr-farm-shell-v52";
 const RUNTIME_CACHE = "dhikr-farm-runtime-v1";
+const PRESERVED_CACHES = new Set([SHELL_CACHE, RUNTIME_CACHE]);
 const MAX_RUNTIME_ENTRIES = 60;
 
 async function trimRuntimeCache(cache) {
@@ -32,6 +33,7 @@ const PRECACHE_URLS = [
   "./assets/icons/badge-96.png",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
+  "./assets/icons/og-preview.jpg",
   "./assets/processed/terrain_dawn.jpg",
   "./assets/processed/terrain_noon.jpg",
   "./assets/processed/terrain_afternoon.jpg",
@@ -103,7 +105,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== SHELL_CACHE && key !== RUNTIME_CACHE)
+          .filter((key) => !PRESERVED_CACHES.has(key))
           .map((key) => caches.delete(key))
       )
     )
@@ -180,12 +182,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3. Quran text/word-by-word & Salah times JSON APIs: network-first with offline cache fallback
-  // (MP3 audio streams bypass SW directly so Range requests & short word clips never cut out!)
+  // 3. Quran text/word-by-word, Daniel timings JSON, & Salah times JSON APIs: network-first with offline cache fallback
+  // (MP3 / M4A audio streams bypass SW directly so HTTP Range seeking works 100% glitch-free on iOS/Android!)
   if (
     url.hostname === "api.alquran.cloud" ||
     url.hostname === "api.qurancdn.com" ||
-    url.hostname === "api.aladhan.com"
+    url.hostname === "api.aladhan.com" ||
+    (url.hostname === "dhikr-quran-audio.pages.dev" && url.pathname.endsWith(".json"))
   ) {
     event.respondWith(
       caches.open(RUNTIME_CACHE).then((cache) =>
