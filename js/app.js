@@ -2,6 +2,8 @@
 (function (global) {
   let state = null;
   let farmHome = null;
+  let adhkarPlantContext = null;
+  let adhkarTransitionTimer = null;
   let toastTimer = null;
 
   function escapeHtml(str) {
@@ -56,17 +58,6 @@
     if (streakEl) streakEl.textContent = String(streak);
   }
 
-  function updatePlantStatsStrip() {
-    const t = document.getElementById("log-total");
-    const td = document.getElementById("log-today");
-    const st = document.getElementById("log-streak");
-    const bs = document.getElementById("log-best");
-    if (t) t.textContent = String(state.stats.totalPlanted || 0);
-    if (td) td.textContent = String(state.stats.todayCount || 0);
-    if (st) st.textContent = `${state.stats.streak || 0}d`;
-    if (bs) bs.textContent = `${state.stats.bestStreak || 0}d`;
-  }
-
   /* ============ MODALS ============ */
   function openModal(id) {
     document.getElementById(id)?.classList.remove("hidden");
@@ -74,7 +65,6 @@
     if (id === "dua-modal") global.DhikrFarmDua?.onOpen();
     if (id === "salah-modal") global.DhikrFarmSalah.loadSalah(state);
     if (id === "qibla-modal") global.DhikrFarmSalah.openQiblaModal?.();
-    if (id === "plant-modal") updatePlantStatsStrip();
     if (id === "settings-modal") updateHUD();
   }
 
@@ -329,8 +319,9 @@
       {
         tag: "Garden Update",
         text: total > 0
-          ? `MashaAllah! ${total.toLocaleString()} remembrance tree${total === 1 ? "" : "s"} planted so far${today ? ` (${today.toLocaleString()} today)` : ""}.`
-          : "Welcome to your Dhikr Garden! Tap Plant Dhikr below to sow your first tree."
+          ? "MashaAllah! Keep your remembrance blooming every day."
+          : "Welcome to your Dhikr Garden! Tap Plant Dhikr below to sow your first tree.",
+        showStats: true
       }
     );
     return items;
@@ -363,14 +354,30 @@
     const nameEl = document.getElementById("char-dialogue-name");
     const textEl = document.getElementById("char-dialogue-text");
     const srcEl = document.getElementById("char-dialogue-source");
+    const statsEl = document.getElementById("char-dialogue-stats");
     const { text, source } = splitDialogueSource(item);
+    const showStats = Boolean(item?.showStats);
 
     if (nameEl) nameEl.textContent = "Assalamu Alaikum!";
     if (tagEl) tagEl.textContent = item?.tag || "Reminder";
-    if (textEl) textEl.textContent = text;
+    if (textEl) {
+      textEl.textContent = text;
+      textEl.classList.toggle("hidden", !text);
+    }
     if (srcEl) {
       srcEl.textContent = source;
       srcEl.classList.toggle("hidden", !source);
+    }
+    if (statsEl) {
+      statsEl.classList.toggle("hidden", !showStats);
+      if (showStats) {
+        const streakEl = document.getElementById("char-stat-streak");
+        const totalEl = document.getElementById("char-stat-total");
+        const todayEl = document.getElementById("char-stat-today");
+        if (streakEl) streakEl.textContent = (state.stats?.streak || 0).toLocaleString();
+        if (totalEl) totalEl.textContent = (state.stats?.totalPlanted || 0).toLocaleString();
+        if (todayEl) todayEl.textContent = (state.stats?.todayCount || 0).toLocaleString();
+      }
     }
   }
 
@@ -392,18 +399,27 @@
   function buildRecordAnnouncement() {
     const total = state.stats?.totalPlanted || 0;
     const today = state.stats?.todayCount || 0;
-    const streak = state.stats?.streak || 0;
+
+    if (total > 0 && today > 0) {
+      return {
+        tag: "Your Record",
+        text: "MashaAllah! Your Dhikr Garden is blooming today.",
+        showStats: true
+      };
+    }
 
     if (total > 0) {
       return {
         tag: "Your Record",
-        text: `Welcome back! ${total.toLocaleString()} tree${total === 1 ? "" : "s"} planted (${today.toLocaleString()} today) • ${streak}-day streak.`
+        text: "Welcome back! Tap Plant Dhikr below to grow your garden today.",
+        showStats: true
       };
     }
 
     return {
-      tag: "Welcome",
-      text: "Welcome to your Dhikr Garden! Tap Plant Dhikr below to sow your first tree."
+      tag: "Your Record",
+      text: "Welcome to your Dhikr Garden! Tap Plant Dhikr below to sow your first tree.",
+      showStats: true
     };
   }
 
@@ -595,24 +611,167 @@
   }
 
   /* ============ 1-BY-1 PLANTING SESSION & HARVEST ============ */
-  function beginPlantingSession(dhikr, targetCount) {
+  function syncPlantingChromeForMode() {
+    const isAdhkar = Boolean(adhkarPlantContext);
+    const hotbar = document.querySelector(".planting-bottom-bar .sv-hotbar");
+    const switchBtn = document.getElementById("plant-switch-btn");
+    const backIcon = document.getElementById("plant-back-farm-icon");
+    const backLabel = document.getElementById("plant-back-farm-label");
+    if (hotbar) hotbar.classList.toggle("is-adhkar-mode", isAdhkar);
+    if (switchBtn) switchBtn.classList.toggle("hidden", isAdhkar);
+    if (backIcon) backIcon.textContent = isAdhkar ? "arrow_back" : "cottage";
+    if (backLabel) backLabel.textContent = isAdhkar ? "Back to Adhkar" : "Back to Home";
+  }
+
+  function resolveAdhkarStepDhikr(step) {
+    const existing = step.dhikrId ? global.DhikrFarmStore.findDhikrById(state, step.dhikrId) : null;
+    if (existing) {
+      return {
+        ...existing,
+        name: step.name || existing.name,
+        arabic: step.arabic || existing.arabic,
+        meaning: step.meaning || existing.meaning,
+        plantStyle: step.plantStyle || existing.plantStyle
+      };
+    }
+    return {
+      id: step.dhikrId || `adhkar-${Date.now()}`,
+      name: step.name || "DHIKR",
+      arabic: step.arabic || "",
+      meaning: step.meaning || "",
+      desc: "",
+      defaultTarget: step.count || 33,
+      plantStyle: step.plantStyle || "olive",
+      transient: true
+    };
+  }
+
+  function startCurrentAdhkarStep() {
+    if (!adhkarPlantContext) return;
+    clearTimeout(adhkarTransitionTimer);
+    adhkarTransitionTimer = null;
+    const { categoryTitle, steps, stepIndex } = adhkarPlantContext;
+    const step = steps[stepIndex];
+    if (!step) return;
+    const dhikr = resolveAdhkarStepDhikr(step);
+    const totalSteps = steps.length;
+    const hasMoreSteps = stepIndex + 1 < totalSteps;
+    const contextLabel =
+      totalSteps > 1
+        ? `${categoryTitle} • Step ${stepIndex + 1} of ${totalSteps}`
+        : categoryTitle;
+    adhkarPlantContext.stepPlanted = 0;
+    adhkarPlantContext.transitioning = false;
+    // Brief grace guard on subsequent steps so a lingering thumb tap from the previous step
+    // cannot accidentally consume a short next step (e.g. the final 1x Tahlil of Tasbih Fatimah)
+    adhkarPlantContext.stepReadyAt = stepIndex > 0 ? Date.now() + 450 : 0;
+    syncPlantingChromeForMode();
     global.DhikrFarmSound.playPlantSeed(state.settings.soundEnabled !== false);
-    global.DhikrPlantingField.startSession(dhikr, targetCount);
+    global.DhikrPlantingField.startSession(dhikr, step.target, {
+      contextLabel,
+      doneButtonLabel: hasMoreSteps ? "Next Dhikr..." : "Done!"
+    });
+    showScreen("planting-view");
+  }
+
+  function exitAdhkarPlantingToList(completed = false) {
+    clearTimeout(adhkarTransitionTimer);
+    adhkarTransitionTimer = null;
+    const ctx = adhkarPlantContext;
+    adhkarPlantContext = null;
+    global.DhikrPlantingField.stopSession();
+    syncPlantingChromeForMode();
+    showScreen("farm-home-view");
+    if (!ctx) return;
+    const modal = document.getElementById("dua-modal");
+    if (modal) modal.classList.remove("hidden");
+    global.DhikrFarmDua?.returnFromPlanting?.(ctx.categoryId, ctx.itemId, completed, ctx.itemTitle);
+  }
+
+  function beginAdhkarPlantingSession(config) {
+    if (!config || !Array.isArray(config.steps) || !config.steps.length) return;
+    clearTimeout(adhkarTransitionTimer);
+    adhkarTransitionTimer = null;
+    closeModal("dua-modal");
+    adhkarPlantContext = {
+      categoryId: config.categoryId,
+      categoryTitle: config.categoryTitle || "Adhkar",
+      itemId: config.itemId,
+      itemTitle: config.itemTitle || "Dhikr",
+      itemTarget: Math.max(1, Number(config.itemTarget) || 1),
+      baseItemCount: Math.max(0, Number(config.baseItemCount) || 0),
+      steps: config.steps.map((s) => ({
+        ...s,
+        target: Math.max(1, Number(s.target ?? s.count) || 1)
+      })),
+      stepIndex: 0,
+      stepPlanted: 0,
+      transitioning: false
+    };
+    startCurrentAdhkarStep();
+  }
+
+  function beginPlantingSession(dhikr, targetCount) {
+    clearTimeout(adhkarTransitionTimer);
+    adhkarTransitionTimer = null;
+    adhkarPlantContext = null;
+    syncPlantingChromeForMode();
+    global.DhikrFarmSound.playPlantSeed(state.settings.soundEnabled !== false);
+    global.DhikrPlantingField.startSession(dhikr, targetCount, { contextLabel: "" });
     showScreen("planting-view");
   }
 
   function triggerOnePlant(clientX = null, clientY = null) {
+    // Ignore rapid stray taps while transitioning between steps or just as a new step appears
+    if (adhkarPlantContext?.transitioning) return;
+    if (adhkarPlantContext?.stepReadyAt && Date.now() < adhkarPlantContext.stepReadyAt) return;
+
     global.DhikrPlantingField.handlePlantTap(state, clientX, clientY, {
       onPlanted(res) {
         updateHUD();
+        if (adhkarPlantContext) {
+          adhkarPlantContext.stepPlanted += 1;
+          const curStep = adhkarPlantContext.steps[adhkarPlantContext.stepIndex];
+          if (curStep?.syncItemCount) {
+            const nextCount = Math.min(
+              adhkarPlantContext.itemTarget,
+              adhkarPlantContext.baseItemCount + adhkarPlantContext.stepPlanted
+            );
+            global.DhikrFarmDua?.syncAdhkarItemCount?.(adhkarPlantContext.itemId, nextCount);
+          }
+          if (curStep && adhkarPlantContext.stepPlanted >= curStep.target) {
+            adhkarPlantContext.transitioning = true;
+          }
+        }
         if (res.goldenUnlocked) {
           showToast(`Golden Tree bloomed at ${res.dhikrTotal} trees!`);
         }
       },
       onComplete(sess) {
+        if (adhkarPlantContext) {
+          const nextIdx = adhkarPlantContext.stepIndex + 1;
+          if (nextIdx < adhkarPlantContext.steps.length) {
+            adhkarPlantContext.stepIndex = nextIdx;
+            const nextStep = adhkarPlantContext.steps[nextIdx];
+            const nextDhikr = resolveAdhkarStepDhikr(nextStep);
+            showToast(
+              `Step ${nextIdx + 1} of ${adhkarPlantContext.steps.length}: ${nextDhikr.name} (${nextStep.target}×)`
+            );
+            adhkarTransitionTimer = setTimeout(() => {
+              if (adhkarPlantContext && adhkarPlantContext.stepIndex === nextIdx) {
+                startCurrentAdhkarStep();
+              }
+            }, 260);
+          } else {
+            exitAdhkarPlantingToList(true);
+          }
+          return;
+        }
         showHarvestModal(sess);
       },
       onGoalReopen(sess) {
+        // Never exit Adhkar planting on an extra tap — step progression is strictly driven by onComplete
+        if (adhkarPlantContext) return;
         showHarvestModal(sess);
       }
     });
@@ -734,6 +893,10 @@
       global.DhikrFarmDua?.setState(state);
       global.DhikrFarmSalah.setState(state);
       syncSettingsControls();
+      clearTimeout(adhkarTransitionTimer);
+      adhkarTransitionTimer = null;
+      adhkarPlantContext = null;
+      syncPlantingChromeForMode();
       global.DhikrPlantingField.stopSession();
       showScreen("farm-home-view");
       updateHUD();
@@ -811,6 +974,10 @@
     document.getElementById("plant-tap-btn").addEventListener("click", () => triggerOnePlant());
     document.getElementById("plant-switch-btn").addEventListener("click", () => openPlantModal(false));
     document.getElementById("plant-back-farm-btn").addEventListener("click", () => {
+      if (adhkarPlantContext) {
+        exitAdhkarPlantingToList(false);
+        return;
+      }
       global.DhikrPlantingField.stopSession();
       showScreen("farm-home-view");
     });
@@ -873,6 +1040,10 @@
       const tag = document.activeElement?.tagName;
       const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
       if (ev.key === "Escape") {
+        if (adhkarPlantContext && isPlantingScreenOpen()) {
+          exitAdhkarPlantingToList(false);
+          return;
+        }
         if (global.DhikrFarmQuran?.closeBookmarksIfOpen?.()) {
           return;
         }
@@ -900,6 +1071,14 @@
     // Handle deep links from Push Notifications (e.g., #open=dua:morning or SW postMessage)
     const handleOpenTarget = (raw) => {
       if (!raw) return;
+      clearTimeout(adhkarTransitionTimer);
+      adhkarTransitionTimer = null;
+      if (adhkarPlantContext || isPlantingScreenOpen()) {
+        adhkarPlantContext = null;
+        global.DhikrPlantingField.stopSession();
+        syncPlantingChromeForMode();
+        showScreen("farm-home-view");
+      }
       closeAllModals();
       if (raw === "salah") {
         openModal("salah-modal");
@@ -931,8 +1110,36 @@
       setTimeout(() => announceSessionRecord(), 360);
     }
 
+    // Re-show record prompt when returning to an installed PWA after >= 5 min away or on a new day
+    let hiddenAt = 0;
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (!hiddenAt || !state.character?.chosen) return;
+      const awayMs = Date.now() - hiddenAt;
+      hiddenAt = 0;
+      const dayChanged = state.stats?.todayDate !== todayKey();
+      if (dayChanged) {
+        state = global.DhikrFarmStore.loadState();
+        farmHome.setState(state);
+        global.DhikrFarmQuran.setState(state);
+        global.DhikrFarmDua?.setState?.(state);
+        global.DhikrFarmSalah.setState(state);
+        updateHUD();
+      }
+      const charOverlayEl = document.getElementById("character-dialogue");
+      const alreadyOpen = charOverlayEl && !charOverlayEl.classList.contains("hidden");
+      if ((awayMs >= 5 * 60 * 1000 || dayChanged) && !alreadyOpen) {
+        announceSessionRecord();
+      }
+    });
+
     // Pre-fetch next Salah time & 1-slot daily Ayah/Hadith reminder (overwritten each day, zero growth)
-    global.DhikrFarmSalah.loadSalah(state).catch(() => {});
+    global.DhikrFarmSalah.loadSalah(state)
+      .then(() => global.DhikrFarmDua?.setState?.(state))
+      .catch(() => {});
     refreshDailyReminders().catch(() => {});
   }
 
@@ -1030,6 +1237,10 @@
       if (statusHint) statusHint.textContent = "Installed on your device and ready offline";
     });
   }
+
+  global.DhikrFarmApp = {
+    beginAdhkarPlantingSession
+  };
 
   document.addEventListener("DOMContentLoaded", init);
 })(window);

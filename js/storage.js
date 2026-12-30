@@ -57,7 +57,6 @@
         bookmarks: [],
         reciter: "ar.husary",
         translation: "en.itani",
-        deviceVoice: "",
         mode: "arabic",
         flow: "auto-next",
         viewMode: "read",
@@ -68,8 +67,7 @@
         salahSlot: null,
         counts: {},
         completedDays: 0,
-        lastCompletedDate: null,
-        reminderEnabled: false
+        lastCompletedDate: null
       }
     };
   }
@@ -109,6 +107,22 @@
       if (!merged.quran.reciter || merged.quran.reciter === "ar.alafasy") {
         merged.quran.reciter = "ar.husary";
       }
+      // Migrate removed translations cleanly to Clear Qur'an (Talal Itani)
+      const validTranslations = new Set(["en.itani", "en.sahih", "en.yusufali", "en.pickthall"]);
+      if (!validTranslations.has(merged.quran.translation)) {
+        merged.quran.translation = "en.itani";
+      }
+      if (merged.quran.englishVoice === "ibrahim" && merged.quran.translation === "en.sahih") {
+        if (merged.quran.mode === "bilingual") merged.quran.mode = "bilingual-ibrahim";
+        else if (merged.quran.mode === "english") merged.quran.mode = "english-ibrahim";
+      }
+      if (merged.quran.translation !== "en.sahih") {
+        if (merged.quran.mode === "bilingual-ibrahim") merged.quran.mode = "bilingual";
+        else if (merged.quran.mode === "english-ibrahim") merged.quran.mode = "english";
+      }
+      delete merged.quran.englishVoice;
+      delete merged.quran.deviceVoice;
+      delete merged.dua.reminderEnabled;
 
       // Migrate legacy single Quran bookmark -> multiple bookmarks list cleanly
       if (!Array.isArray(merged.quran.bookmarks)) {
@@ -134,6 +148,11 @@
       }
       merged.quran.bookmarks.forEach((b) => {
         if (!b.reciter || b.reciter === "ar.alafasy") b.reciter = "ar.husary";
+        if (b.translation && !validTranslations.has(b.translation)) b.translation = "en.itani";
+        if (b.translation && b.translation !== "en.sahih") {
+          if (b.mode === "bilingual-ibrahim") b.mode = "bilingual";
+          else if (b.mode === "english-ibrahim") b.mode = "english";
+        }
       });
 
       const today = todayStr();
@@ -185,9 +204,9 @@
    * Plants ONE single tree for `dhikrId`!
    * Updates per-dhikr count, daily count, streak, and checks golden milestone.
    */
-  function plantOneTree(state, dhikrId) {
+  function plantOneTree(state, dhikrId, allowTransient = false) {
     const dhikr = findDhikrById(state, dhikrId);
-    if (!dhikr) return { goldenUnlocked: false, dhikrTotal: 0 };
+    if (!dhikr && !allowTransient) return { goldenUnlocked: false, dhikrTotal: 0 };
 
     const nextDhikrTotal = getDhikrCount(state, dhikrId) + 1;
     state.plantedCounts[dhikrId] = nextDhikrTotal;

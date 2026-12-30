@@ -284,8 +284,8 @@
       clearInterval(countdownTimer);
       countdownTimer = setInterval(updateNextBanner, 30000);
       startAlarmScheduler();
-      // Keep background Web Push location in sync automatically when Salah or Dua push is enabled
-      if (getAlarmConfig().enabled || appState?.dua?.reminderEnabled) {
+      // Keep background Web Push location in sync automatically when Salah push is enabled
+      if (getAlarmConfig().enabled) {
         syncWebPushSubscription(false).catch(() => {});
       }
     } catch (err) {
@@ -482,9 +482,8 @@
     const cfg = getAlarmConfig();
     const activePrayers = ALARM_PRAYERS.filter((p) => cfg[p]);
     const salahOn = Boolean(cfg.enabled && activePrayers.length);
-    const duaOn = Boolean(appState?.dua?.reminderEnabled);
 
-    if (!salahOn && !duaOn) {
+    if (!salahOn) {
       await unsubscribeWebPush();
       return { sub: null, state: "idle" };
     }
@@ -546,7 +545,7 @@
         offsetMins: Number(cfg.offsetMins) || 0,
         prayers: salahOn ? activePrayers : [],
         salahEnabled: salahOn,
-        duaEnabled: duaOn
+        duaEnabled: false
       };
 
       const res = await fetch(`${origin}/push/subscribe`, {
@@ -1284,8 +1283,6 @@
     setState,
     loadSalah,
     getCurrentPrayerPeriod,
-    syncWebPushSubscription,
-    getPushSyncState: () => pushSyncState,
     getQiblaInfo,
     openQiblaModal,
     closeQiblaModal

@@ -154,16 +154,19 @@ canvas,
   background: var(--parchment-card);
 }
 
-.sv-notif-btn .mi-bell {
-  color: #8c4f0e;
+.sv-notif-btn .sv-notif-svg {
+  width: 23px;
+  height: 23px;
+  display: block;
+  fill: #8c4f0e;
 }
 
 .sv-notif-dot {
   position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 9px;
-  height: 9px;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #d94126;
   border: 2px solid var(--parchment);
@@ -344,7 +347,7 @@ canvas,
 .planting-hud-wrap {
   position: relative;
   z-index: 25;
-  padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px 6px;
   display: flex;
   justify-content: center;
   background: linear-gradient(180deg, #462510 0%, #5c3318 100%);
@@ -354,12 +357,26 @@ canvas,
 
 .planting-hud {
   width: min(96vw, 760px);
-  padding: 10px 14px 10px;
+  padding: 8px 12px;
 }
 
 .planting-dhikr-meta {
   min-width: 0;
   width: 100%;
+}
+
+.planting-context-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e5f5d2;
+  border: 1.5px solid #4e9a2e;
+  color: #1f4f12;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
 }
 
 /* Transliteration leads; English translation matches the compact size of Arabic */
@@ -541,6 +558,11 @@ canvas,
   margin: 0 auto;
 }
 
+.planting-bottom-bar .sv-hotbar.is-adhkar-mode {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 380px);
+}
+
 .plant-slot {
   position: relative;
   z-index: 10;
@@ -675,7 +697,7 @@ canvas,
   border-radius: 8px;
   display: flex;
   flex-direction: column;
-  max-height: 90dvh;
+  max-height: 94dvh;
   overflow: hidden;
   animation: modalPop 0.16s ease-out;
 }
@@ -688,14 +710,14 @@ canvas,
 .modal-sm { width: min(96vw, 440px); }
 .modal-md { width: min(96vw, 580px); }
 .modal-lg { width: min(96vw, 760px); }
-.modal-xl { width: min(96vw, 900px); height: min(90dvh, 800px); }
+.modal-xl { width: min(98vw, 920px); height: min(94dvh, 860px); }
 
 .sv-modal-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 16px 20px 12px;
+  gap: 8px;
+  padding: 10px 14px;
   background: var(--parchment-deep);
   border-bottom: 3px solid var(--wood-dark);
 }
@@ -761,7 +783,7 @@ canvas,
 }
 
 .sv-modal-body {
-  padding: 16px 20px 20px;
+  padding: 12px 14px 16px;
   overflow-y: auto;
 }
 
@@ -1154,38 +1176,15 @@ button:disabled {
   justify-content: center;
 }
 
-.log-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.log-stat-card {
-  padding: 10px 8px;
-  text-align: center;
-  background: var(--parchment-card);
-  border: 2px solid var(--wood-mid);
-  border-radius: 6px;
-}
-
-.log-stat-card span {
-  display: block;
-  font-size: 0.74rem;
-  font-weight: 800;
-  color: var(--ink-muted);
-}
-
-.log-stat-card strong {
-  font-family: var(--font-pixel);
-  font-size: 1.65rem;
-  color: var(--wood-dark);
-}
-
 /* ============ SALAH TIMES ============ */
+.salah-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .salah-next-banner {
-  padding: 10px 12px;
-  margin-bottom: 12px;
+  padding: 8px 10px;
   background: #e1f5c6;
   border: 2px solid var(--green-dark);
   border-radius: 6px;
@@ -1202,7 +1201,7 @@ button:disabled {
 }
 
 .salah-card {
-  padding: 10px;
+  padding: 9px 8px;
   background: var(--parchment-card);
   border: 2px solid var(--wood-mid);
   border-radius: 6px;
@@ -1237,10 +1236,50 @@ button:disabled {
   font-size: 1.45rem;
 }
 
+.salah-collapse {
+  background: var(--parchment-card);
+  border: 2px solid var(--wood-mid);
+  border-radius: 6px;
+  padding: 2px 10px;
+}
+
+.salah-collapse[open] {
+  padding-bottom: 10px;
+}
+
+.salah-collapse-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--wood-dark);
+  list-style: none;
+  user-select: none;
+}
+
+.salah-collapse-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.salah-collapse-toggle::after {
+  content: "+";
+  margin-left: auto;
+  font-family: var(--font-pixel);
+  font-size: 1.3rem;
+}
+
+.salah-collapse[open] .salah-collapse-toggle::after {
+  content: "−";
+}
+
 .salah-controls {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  padding-top: 4px;
 }
 
 .salah-manual-form {
@@ -1282,15 +1321,9 @@ button:disabled {
 .salah-calendar-sub {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   padding-top: 8px;
   border-top: 2px dashed rgba(122, 68, 32, 0.25);
-}
-
-.salah-cal-sub-label {
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--wood-dark);
 }
 
 .salah-cal-moved-banner {
@@ -1306,7 +1339,7 @@ button:disabled {
 
 /* ============ QURAN READER (BUTTON-FIRST + COLLAPSIBLE OPTIONS + ENGLISH/TRANSLIT PRIORITY) ============ */
 .quran-head-compact {
-  padding: 10px 16px;
+  padding: 8px 12px;
 }
 
 .quran-head-info {
@@ -1360,28 +1393,6 @@ button:disabled {
   font-size: 1.2rem;
 }
 
-.quran-voice-picker {
-  display: flex;
-  align-items: stretch;
-  gap: 6px;
-  min-width: 0;
-}
-
-.quran-voice-picker select {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.quran-voice-test-btn {
-  flex-shrink: 0;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 5px 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .quran-surah-footer {
   display: flex;
   align-items: center;
@@ -1423,7 +1434,7 @@ button:disabled {
   justify-content: space-between;
   gap: 6px;
   flex-wrap: wrap;
-  padding: 8px 14px;
+  padding: 6px 12px;
   background: var(--parchment-deep);
   border-bottom: 3px solid var(--wood-dark);
 }
@@ -1649,7 +1660,7 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 5px 10px;
   border: 0;
   border-radius: 4px;
@@ -1695,9 +1706,23 @@ button:disabled {
 
 .quran-toolbar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 10px 14px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+.quran-toolbar > * {
+  grid-column: span 4;
+  min-width: 0;
+}
+
+.quran-toolbar > #quran-mode,
+.quran-toolbar > #quran-flow {
+  grid-column: span 3;
+}
+
+.quran-toolbar > #quran-speed {
+  grid-column: span 2;
 }
 
 .quran-scroll {
@@ -2217,12 +2242,6 @@ button:disabled {
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
-.dua-bell-btn.is-on {
-  background: #d8f0b8;
-  border-color: #356c20;
-  color: #193b0d;
-}
-
 .dua-detail-progress {
   width: 100%;
   height: 6px;
@@ -2240,15 +2259,15 @@ button:disabled {
 .dua-board {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   flex: 1;
   overscroll-behavior: contain;
-  padding-top: 14px;
-  padding-bottom: 20px;
+  padding-top: 10px;
+  padding-bottom: 14px;
 }
 
 .dua-ledger-card {
-  padding: 12px 14px;
+  padding: 10px 12px;
   background: linear-gradient(180deg, #f8e9c6 0%, #f1d9a7 100%);
   border: 2px solid var(--wood-dark);
   border-radius: 8px;
@@ -2343,14 +2362,14 @@ button:disabled {
 .dua-quest-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .dua-quest-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 10px;
+  padding: 10px 12px;
   background: var(--parchment-card);
   border: 2px solid var(--wood-mid);
   border-radius: 8px;
@@ -2504,21 +2523,21 @@ button:disabled {
 .dua-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   flex: 1;
   overscroll-behavior: contain;
-  padding-top: 12px;
-  padding-bottom: 24px;
+  padding-top: 8px;
+  padding-bottom: 18px;
 }
 
 .dua-detail-footer {
   display: flex;
   justify-content: center;
-  padding-top: 6px;
+  padding-top: 2px;
 }
 
 .dua-card {
-  padding: 12px 14px;
+  padding: 10px 12px;
   background: var(--parchment-card);
   border: 2px solid var(--wood-mid);
   border-radius: 8px;
@@ -2692,6 +2711,19 @@ button:disabled {
   height: 10px;
 }
 
+.dua-plant-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.dua-plant-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 1.05rem;
+}
+
 .dua-virtue-box {
   margin-top: 10px;
   border-top: 1px dashed rgba(122, 68, 32, 0.3);
@@ -2702,7 +2734,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: 44px;
   font-size: 0.82rem;
   font-weight: 800;
   color: #5c3a1a;
@@ -3276,11 +3308,13 @@ button:disabled {
 
 @media (max-width: 720px) {
   .quran-toolbar { grid-template-columns: 1fr 1fr; }
-  .quran-search,
-  .quran-voice-picker { grid-column: 1 / -1; }
+  .quran-toolbar > * { grid-column: span 1; }
+  .quran-toolbar > #quran-mode,
+  .quran-toolbar > #quran-flow,
+  .quran-toolbar > #quran-speed { grid-column: span 1; }
+  .quran-toolbar > .quran-search { grid-column: 1 / -1; }
   .salah-grid { grid-template-columns: repeat(2, 1fr); }
   .salah-manual-form { grid-template-columns: 1fr; }
-  .log-summary-grid { grid-template-columns: repeat(2, 1fr); }
   .search-input { max-width: 100%; }
 }
 
@@ -3305,20 +3339,26 @@ button:disabled {
   position: relative;
   width: min(94vw, 480px);
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  gap: 10px;
   padding: 15px 16px 13px 14px;
   background: linear-gradient(180deg, #fff9ec 0%, #f5e5c2 100%);
   box-shadow: 0 12px 28px rgba(40, 22, 8, 0.34);
   animation: popDialogue 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
+.char-dialogue-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .char-dialogue-portrait {
-  width: 90px;
+  width: 86px;
   height: auto;
-  max-height: 132px;
+  max-height: 124px;
   object-fit: contain;
-  margin: -18px 0 -4px -2px;
+  margin: -16px 0 -4px -2px;
   filter: drop-shadow(0 4px 8px rgba(45, 25, 10, 0.22));
   flex-shrink: 0;
   user-select: none;
@@ -3330,7 +3370,7 @@ button:disabled {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .char-dialogue-head {
@@ -3375,6 +3415,18 @@ button:disabled {
   color: var(--ink-muted);
 }
 
+.char-dialogue-stats {
+  width: 100%;
+}
+
+.char-dialogue-stats .settings-stat-card {
+  padding: 9px 4px;
+}
+
+.char-dialogue-stats .settings-stat-card span:last-child {
+  white-space: nowrap;
+}
+
 .char-dialogue-actions {
   display: flex;
   justify-content: flex-end;
@@ -3394,14 +3446,29 @@ button:disabled {
 
 @media (max-width: 480px) {
   .char-dialogue-card {
-    gap: 10px;
+    gap: 9px;
     padding: 12px 12px 10px;
   }
+  .char-dialogue-main {
+    gap: 10px;
+  }
   .char-dialogue-portrait {
-    width: 80px;
-    margin-top: -26px;
+    width: 74px;
+    margin: -14px 0 -2px 0;
   }
   .char-dialogue-text {
-    font-size: 0.84rem;
+    font-size: 0.86rem;
+  }
+  .char-dialogue-stats {
+    gap: 6px;
+  }
+  .char-dialogue-stats .settings-stat-card {
+    padding: 8px 3px;
+  }
+  .char-dialogue-stats .settings-stat-card strong {
+    font-size: 1.24rem;
+  }
+  .char-dialogue-stats .settings-stat-card span:last-child {
+    font-size: 0.68rem;
   }
 }

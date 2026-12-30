@@ -64,8 +64,13 @@
           </button>
 
           <div class="sv-hud-right">
-            <button class="sv-box sv-icon-btn sv-notif-btn" id="btn-dua-reminders" type="button" title="Dua & Adhkar Reminders" aria-label="Dua and Adhkar Reminders">
-              <span class="material-symbols-rounded mi mi-bell" aria-hidden="true">notifications</span>
+            <button class="sv-box sv-icon-btn sv-notif-btn" id="btn-dua-reminders" type="button" title="Dua & Adhkar" aria-label="Open Dua and Adhkar">
+              <svg class="sv-notif-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4 19v-2h2v-7c0-2.76 1.88-5.08 4.5-5.78V3.5C10.5 2.67 11.17 2 12 2s1.5.67 1.5 1.5v.72c.35.09.68.22 1 .38l-.9 1.79A3.96 3.96 0 0 0 12 6c-2.21 0-4 1.79-4 4v7h12v2H4z"/>
+                <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2z"/>
+                <path d="M15.94 6.11A4.8 4.8 0 1 0 20.94 11.66A3.75 3.75 0 1 1 15.94 6.11Z"/>
+                <path d="M18.90 5.75L19.50 7.37L21.23 7.44L19.87 8.52L20.34 10.18L18.90 9.22L17.46 10.18L17.93 8.52L16.57 7.44L18.30 7.37Z"/>
+              </svg>
               <span class="sv-notif-dot hidden" id="hud-dua-dot" aria-hidden="true"></span>
             </button>
 
@@ -75,25 +80,44 @@
           </div>
         </header>
 
-        <!-- Character Portrait Dialogue (opens when character is tapped on map) -->
+        <!-- Character Portrait Dialogue (opens on app open & when character is tapped on map) -->
         <div class="char-dialogue-overlay hidden" id="character-dialogue" role="dialog" aria-modal="true" aria-labelledby="char-dialogue-name">
           <div class="char-dialogue-card sv-box">
-            <img class="char-dialogue-portrait" id="char-dialogue-portrait" src="assets/processed/sister_portrait.png" alt="Garden Keeper" />
-            <div class="char-dialogue-body">
-              <div class="char-dialogue-head">
-                <div class="char-dialogue-name" id="char-dialogue-name">Assalamu Alaikum!</div>
-                <span class="char-dialogue-tag" id="char-dialogue-tag">Reminder</span>
+            <div class="char-dialogue-main">
+              <img class="char-dialogue-portrait" id="char-dialogue-portrait" src="assets/processed/sister_portrait.png" alt="Garden Keeper" />
+              <div class="char-dialogue-body">
+                <div class="char-dialogue-head">
+                  <div class="char-dialogue-name" id="char-dialogue-name">Assalamu Alaikum!</div>
+                  <span class="char-dialogue-tag" id="char-dialogue-tag">Reminder</span>
+                </div>
+                <p class="char-dialogue-text" id="char-dialogue-text">
+                  Every dhikr you plant blooms into shade for your garden in Jannah.
+                </p>
+                <p class="char-dialogue-source hidden" id="char-dialogue-source"></p>
               </div>
-              <p class="char-dialogue-text" id="char-dialogue-text">
-                Every dhikr you plant blooms into shade for your garden in Jannah.
-              </p>
-              <p class="char-dialogue-source hidden" id="char-dialogue-source"></p>
-              <div class="char-dialogue-actions">
-                <button class="sv-btn sv-btn-green btn-with-icon" id="char-dialogue-continue" type="button">
-                  <span>Continue</span>
-                  <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">chevron_right</span>
-                </button>
+            </div>
+            <div class="settings-stats-strip char-dialogue-stats hidden" id="char-dialogue-stats" aria-label="Garden progress">
+              <div class="settings-stat-card">
+                <span class="material-symbols-rounded mi mi-streak" aria-hidden="true">local_fire_department</span>
+                <strong id="char-stat-streak">0</strong>
+                <span>Day Streak</span>
               </div>
+              <div class="settings-stat-card">
+                <span class="material-symbols-rounded mi mi-leaf" aria-hidden="true">eco</span>
+                <strong id="char-stat-total">0</strong>
+                <span>Total Trees</span>
+              </div>
+              <div class="settings-stat-card">
+                <span class="material-symbols-rounded mi mi-book" aria-hidden="true">today</span>
+                <strong id="char-stat-today">0</strong>
+                <span>Today</span>
+              </div>
+            </div>
+            <div class="char-dialogue-actions">
+              <button class="sv-btn sv-btn-green btn-with-icon" id="char-dialogue-continue" type="button">
+                <span>Continue</span>
+                <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">chevron_right</span>
+              </button>
             </div>
           </div>
         </div>
@@ -120,6 +144,7 @@
         <div class="planting-hud-wrap">
           <div class="sv-box planting-hud">
             <div class="planting-dhikr-meta">
+              <div class="planting-context-badge hidden" id="plant-hud-context"></div>
               <div class="planting-dhikr-name" id="plant-hud-name">SubhanAllah</div>
               <div class="planting-dhikr-meaning" id="plant-hud-meaning">Glory be to Allah</div>
               <div class="planting-dhikr-arabic" id="plant-hud-arabic" dir="rtl">سُبْحَانَ الله</div>
@@ -136,7 +161,7 @@
         <div class="planting-scroll" id="planting-scroll" title="Tap anywhere to plant 1 tree">
           <div class="planting-hint-banner">
             <span class="material-symbols-rounded mi mi-hint-leaf" aria-hidden="true">eco</span>
-            <span>Tap anywhere on the field (or press Space) to plant one by one</span>
+            <span>Tap field to plant</span>
           </div>
           <div class="planting-grid" id="planting-grid"></div>
         </div>
@@ -152,8 +177,8 @@
               <span>Change Dhikr</span>
             </button>
             <button class="sv-slot" id="plant-back-farm-btn" type="button">
-              <span class="material-symbols-rounded mi mi-slot" aria-hidden="true">cottage</span>
-              <span>Back to Home</span>
+              <span class="material-symbols-rounded mi mi-slot" id="plant-back-farm-icon" aria-hidden="true">cottage</span>
+              <span id="plant-back-farm-label">Back to Home</span>
             </button>
           </div>
         </div>
@@ -166,7 +191,6 @@
         <div class="sv-modal-head">
           <div>
             <h2 id="plant-modal-title" class="title-with-icon"><span class="material-symbols-rounded mi mi-title mi-leaf" aria-hidden="true">eco</span><span>Plant Dhikr</span></h2>
-            <p class="modal-sub">Pick a dhikr seed &amp; how many trees to plant one by one</p>
           </div>
           <button class="sv-close" data-close-modal="plant-modal" type="button" aria-label="Close">×</button>
         </div>
@@ -176,15 +200,8 @@
           <button class="sv-tab" id="tab-new-btn" type="button">+ Add New Dhikr</button>
         </div>
 
-        <!-- TAB 1: Choose from Pre-added + Custom Dhikr (with merged Grove stats!) -->
+        <!-- TAB 1: Choose from Pre-added + Custom Dhikr -->
         <div class="sv-modal-body" id="tab-pick-panel">
-          <div class="log-summary-grid">
-            <div class="log-stat-card"><span>Total Trees</span><strong id="log-total">0</strong></div>
-            <div class="log-stat-card"><span>Today</span><strong id="log-today">0</strong></div>
-            <div class="log-stat-card"><span>Streak</span><strong id="log-streak">0d</strong></div>
-            <div class="log-stat-card"><span>Best</span><strong id="log-best">0d</strong></div>
-          </div>
-
           <div class="seed-config-bar">
             <div class="target-presets">
               <span class="field-label-inline">How many trees?</span>
@@ -285,7 +302,6 @@
         <div class="sv-modal-head">
           <div>
             <h2 id="harvest-title" class="title-with-icon"><span class="material-symbols-rounded mi mi-title mi-leaf" aria-hidden="true">park</span><span>Goal Reached!</span></h2>
-            <p class="modal-sub" id="harvest-sub">MashaAllah — add more trees or switch to another dhikr</p>
           </div>
           <button class="sv-close" data-close-modal="harvest-modal" type="button" aria-label="Close">×</button>
         </div>
@@ -326,37 +342,36 @@
           <button class="sv-close" data-close-modal="salah-modal" type="button" aria-label="Close">×</button>
         </div>
 
-        <div class="sv-modal-body">
+        <div class="sv-modal-body salah-body">
           <div class="salah-next-banner" id="salah-next-banner">Loading next prayer...</div>
           <div class="salah-grid" id="salah-grid"></div>
 
-          <div class="divider"></div>
+          <details class="salah-collapse">
+            <summary class="salah-collapse-toggle">
+              <span class="material-symbols-rounded mi" aria-hidden="true">my_location</span>
+              <span>Change Location</span>
+            </summary>
+            <div class="salah-controls">
+              <select id="salah-preset" class="sv-input" aria-label="City presets"></select>
 
-          <div class="salah-controls">
-            <div class="form-row">
-              <label class="field-label" for="salah-preset">Philippine &amp; Global City Presets</label>
-              <select id="salah-preset" class="sv-input"></select>
+              <form id="salah-form" class="salah-manual-form">
+                <input type="text" id="salah-city" class="sv-input" placeholder="City (e.g., Quezon City)" required />
+                <input type="text" id="salah-country" class="sv-input" placeholder="Country (e.g., Philippines)" required />
+                <button class="sv-btn sv-btn-green" type="submit">Update</button>
+              </form>
+
+              <button class="sv-btn sv-btn-muted full-width btn-with-icon" id="salah-auto-btn" type="button">
+                <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">my_location</span>
+                <span>Use Device Location</span>
+              </button>
             </div>
-
-            <form id="salah-form" class="salah-manual-form">
-              <input type="text" id="salah-city" class="sv-input" placeholder="City (e.g., Quezon City)" required />
-              <input type="text" id="salah-country" class="sv-input" placeholder="Country (e.g., Philippines)" required />
-              <button class="sv-btn sv-btn-green" type="submit">Update</button>
-            </form>
-
-            <button class="sv-btn sv-btn-muted full-width btn-with-icon" id="salah-auto-btn" type="button">
-              <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">my_location</span>
-              <span>Use Device Location</span>
-            </button>
-          </div>
-
-          <div class="divider"></div>
+          </details>
 
           <div class="salah-alarm-box">
             <div class="salah-alarm-head">
               <div>
                 <strong class="title-with-icon"><span class="material-symbols-rounded mi mi-mosque" aria-hidden="true">notifications_active</span><span>Prayer Alarms</span></strong>
-                <p class="setting-hint" id="salah-alarm-status">Turn on for in-phone chime, vibration &amp; alert at prayer times.</p>
+                <p class="setting-hint" id="salah-alarm-status">Chime, vibration &amp; push alerts at prayer times.</p>
               </div>
               <input type="checkbox" id="salah-alarm-toggle" class="toggle-check" aria-label="Enable Prayer Alarms" />
             </div>
@@ -383,7 +398,6 @@
             </div>
 
             <div class="salah-calendar-sub">
-              <div class="salah-cal-sub-label">Optional: Add Salah Times to Phone Calendar</div>
               <div class="salah-cal-moved-banner hidden" id="salah-cal-moved-banner" role="status"></div>
               <div class="salah-alarm-actions">
                 <button class="sv-btn sv-btn-green full-width btn-with-icon" id="salah-sub-calendar-btn" type="button">
@@ -391,7 +405,7 @@
                   <span>Add Salah to Calendar</span>
                 </button>
               </div>
-              <p class="setting-hint" id="salah-calendar-hint">iPhone &amp; Mac auto-update daily via Apple Calendar. On Android, downloads a 30-day schedule for Samsung or Google Calendar (turn on Prayer Alarms above for automatic daily Android push alerts).</p>
+              <p class="setting-hint" id="salah-calendar-hint">Auto-updates on Apple Calendar; downloads 30-day schedule on Android.</p>
             </div>
           </div>
         </div>
@@ -469,17 +483,9 @@
             <select id="quran-translation" class="sv-input" aria-label="Choose English translation"></select>
             <select id="quran-mode" class="sv-input" aria-label="Voice mode">
               <option value="arabic">Arabic Recitation</option>
-              <option value="bilingual">Arabic + English (Lewis)</option>
-              <option value="english">English Only (Lewis)</option>
+              <option value="bilingual">Arabic + English Voice</option>
+              <option value="english">English Voice Only</option>
             </select>
-            <div class="quran-voice-picker hidden" id="quran-device-voice-wrap">
-              <select id="quran-device-voice" class="sv-input" aria-label="Choose device English voice">
-                <option value="">System Default Voice</option>
-              </select>
-              <button class="sv-btn sv-btn-muted quran-voice-test-btn" id="quran-test-voice-btn" type="button" title="Preview selected English voice" aria-label="Preview selected English voice">
-                <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">volume_up</span>
-              </button>
-            </div>
             <select id="quran-flow" class="sv-input" aria-label="Playback flow">
               <option value="auto-next">Auto Play + Next Surah</option>
               <option value="auto">Auto Play (This Surah)</option>
@@ -510,9 +516,6 @@
             </h2>
           </div>
           <div class="dua-head-actions">
-            <button class="dua-bell-btn" id="dua-reminder-toggle" type="button" aria-pressed="false" title="Turn on Dua Push Reminders" aria-label="Toggle Dua Push Reminders">
-              <span class="material-symbols-rounded mi" aria-hidden="true">notifications_off</span>
-            </button>
             <button class="sv-close" data-close-modal="dua-modal" type="button" aria-label="Close">×</button>
           </div>
         </div>
@@ -555,7 +558,6 @@
         <div class="sv-modal-head">
           <div>
             <h2 id="settings-modal-title" class="title-with-icon"><span class="material-symbols-rounded mi mi-title mi-gear" aria-hidden="true">settings</span><span>Farm Settings</span></h2>
-            <p class="modal-sub">All progress is saved right in your browser</p>
           </div>
           <button class="sv-close" data-close-modal="settings-modal" type="button" aria-label="Close">×</button>
         </div>

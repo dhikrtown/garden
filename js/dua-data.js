@@ -196,7 +196,14 @@
         "transliteration": "Hasbiya-Allaahu laa ilaaha illaa Huwa, 'alayhi tawakkaltu, wa Huwa Rabbul-'Arshil-'azeem.",
         "translation": "Allah is sufficient for me.\nThere is no god worthy of worship except Him.\nI have placed my trust in Him only and He is the Lord of the Magnificent Throne.",
         "virtue": "Abū al-Dardā’ (raḍiy Allāhu ʿanhu) narrates from the Messenger of Allah ﷺ that he said: “Whoever recites [the above] seven times in the morning and in the evening, Allah will suffice him in everything that concerns him in matters of this world and the next.” (Ibn al-Sunnī 71)",
-        "source": "Life With Allah & Dua & Azkar"
+        "source": "Life With Allah & Dua & Azkar",
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-hasbi",
+            "count": 7,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "morning-20",
@@ -226,7 +233,19 @@
         "transliteration": "SubhaanAllaahi wa bi hamdih.",
         "translation": "Allah is free from imperfection, and all praise is due to Him.",
         "virtue": "Abū Hurayrah (raḍiy Allāhu ʿanhu) narrates that the Messenger of Allah ﷺ said: “He who recites [the above] in the morning and in the evening 100 times, will not be surpassed on the Day of Judgement by anyone with better deeds except the one who says the same words or more.” (Muslim 2692) Abū Hurayrah (raḍiy Allāhu ʿanhu) narrates that the Messenger of Allah ﷺ said: “Whoever says [the above] 100… (Tirmidhī 3464)",
-        "source": "Life With Allah & Dua & Azkar"
+        "source": "Life With Allah & Dua & Azkar",
+        "plantSteps": [
+          {
+            "dhikrId": "adhkar-subhanallahi-wabihamdih",
+            "name": "SUBHAANALLAAHI WA BI HAMDIH",
+            "arabic": "سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ",
+            "meaning": "Allah is free from imperfection, and all praise is due to Him.",
+            "plantStyle": "palm",
+            "transient": true,
+            "count": 100,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "morning-23",
@@ -236,7 +255,18 @@
         "transliteration": "Laa ilaaha illaa-Allaah, wahdahu laa shareeka lah, lahul-mulk, wa lahul-hamd, wa Huwa 'alaa kulli shay'in Qadeer.",
         "translation": "There is no god worthy of worship except Allah.\nHe is Alone and He has no partner whatsoever.\nTo Him Alone belong all sovereignty and all praise.\nHe is over all things All-Powerful.",
         "virtue": "Abū Hurayrah (raḍiy Allāhu ʿanhu) narrates that the Messenger of Allah ﷺ said: “He who says [the above] 100 times in a day will have a reward equivalent to that of freeing 10 slaves. A 100 good deeds will be recorded to his credit, and a 100 of his sins will be blotted out from his scroll. He will be safeguarded against Shayṭān on that day till the evening; and none will surpass… (Nasā’ī in al-Sunan al-Kubrā 10410)",
-        "source": "Life With Allah & Dua & Azkar"
+        "source": "Life With Allah & Dua & Azkar",
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-tahlil-full",
+            "name": "LAA ILAAHA ILLALLAAHU WAHDAHU LAA SHAREEKA LAH, LAHUL-MULKU WA LAHUL-HAMDU WA HUWA 'ALAA KULLI SHAY'IN QADEER",
+            "arabic": "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيْرٌ",
+            "meaning": "There is no god but Allah alone with no partner. To Him belong all sovereignty and praise, and He is over all things All-Powerful.",
+            "plantStyle": "sunflower",
+            "count": 100,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "morning-24",
@@ -246,7 +276,21 @@
         "transliteration": "SubhaanAllaah, Alhamdulillaah, Allaahu akbar.",
         "translation": "Allah is free from imperfection.\nAll praise be to Allah.\nAllah is the Greatest.",
         "virtue": "ʿAmr b. Shuʿayb narrates from his father who narrates from his grandfather that the Messenger of Allah ﷺ said: “He who says ‘Subḥānallāh’ 100 times before sunrise and 100 times before sunset, it will be better than 100 camels. He who says ‘Alḥamdullilāh’ 100 times before sunrise and 100 times before sunset, it will be better than 100 horses on which he sends 100 warriors. He who… (Nasā’ī: al-Sunan al-Kubrā 10657)",
-        "source": "Life With Allah & Dua & Azkar"
+        "source": "Life With Allah & Dua & Azkar",
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-subhanallah",
+            "count": 100
+          },
+          {
+            "dhikrId": "builtin-alhamdulillah",
+            "count": 100
+          },
+          {
+            "dhikrId": "builtin-allahuakbar",
+            "count": 100
+          }
+        ]
       },
       {
         "id": "morning-25",
@@ -256,7 +300,19 @@
         "transliteration": "Allahumma salli 'alaa Muhammad wa 'alaa aali Muhammad,\nkamaa sallayta 'alaa Ibraaheema wa 'alaa aali Ibraaheem, innaka Hameedun Majeed,\nAllahumma baarik 'alaa Muhammad, wa 'alaa aali Muhammad,\nkamaa baarakta 'alaa Ibraaheema wa 'alaa aali Ibraaheem, innaka Hameedun Majeed.",
         "translation": "O Allah, honour and have mercy upon Muhammad and the family of Muhammad as You have honoured and had mercy upon Ibrāhīm and the family of Ibrāhīm.\nIndeed, You are the Most Praiseworthy, the Most Glorious.\nO Allah, bless Muhammad and the family of Muhammad as You have blessed Ibrāhīm and the family of Ibrāhīm.\nIndeed, You are the Most Praiseworthy, the Most Glorious.",
         "virtue": "Abū al-Dardā (raḍiy Allāhu ʿanhu) narrates that the Messenger of Allah ﷺ said: “Whoever sends ṣalāh upon me 10 times in the morning and 10 times in the evening will receive my intercession.” (Ṭabarānī: al-Muʿjam al-Kabīr 6357)",
-        "source": "Life With Allah & Dua & Azkar"
+        "source": "Life With Allah & Dua & Azkar",
+        "plantSteps": [
+          {
+            "dhikrId": "adhkar-salawat",
+            "name": "ALLAAHUMMA SALLI 'ALAA MUHAMMAD WA 'ALAA AALI MUHAMMAD",
+            "arabic": "اَللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَّعَلَىٰ اٰلِ مُحَمَّدٍ",
+            "meaning": "O Allah, send honor, mercy, and blessings upon Muhammad ﷺ and his family.",
+            "plantStyle": "jasmine",
+            "transient": true,
+            "count": 10,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "morning-26",
@@ -266,7 +322,18 @@
         "transliteration": "Astaghfirul-llaaha wa atoobu ilayh.",
         "translation": "I seek Allah’s forgiveness and turn to Him in repentance.",
         "virtue": "Burdah (raḍiy Allāhu ʿanhu) narrated that we (the companions) were seated when the Messenger of Allah ﷺ came. He said: “No morning has passed by except that I have sought Allah’s forgiveness in it a 100 times.” (Ṭabarānī: al-Muʿjam al-Awsaṭ 3879)",
-        "source": "Life With Allah & Dua & Azkar"
+        "source": "Life With Allah & Dua & Azkar",
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-astaghfirullah",
+            "name": "ASTAGHFIRULLAAHA WA ATOOBU ILAYH",
+            "arabic": "أَسْتَغْفِرُ اللّٰهَ وَأَتُوْبُ إِلَيْهِ",
+            "meaning": "I seek Allah's forgiveness and turn to Him in repentance.",
+            "plantStyle": "cypress",
+            "count": 100,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "morning-27",
@@ -276,7 +343,19 @@
         "transliteration": "SubhaanAllaahi wa bi hamdih, 'adada khalqih, wa ridaa nafsih, wa zinata 'arshih, wa midaada kalimaatih.",
         "translation": "Allah is free from imperfection and all praise is due to Him,\n(in ways) as numerous as all He has created, (as vast) as His pleasure,\n(as limitless) as the weight of His Throne, and (as endless) as the ink of His words.",
         "virtue": "Juwayriyyah b. al-Ḥārith (raḍiy Allāhu ʿanhā) reported: “The Prophet ﷺ left (my home) in the morning as I was busy in performing the dawn prayer. He came back in the forenoon and found me sitting there. He ﷺ asked: ‘Are you still in the same position as I left you?’ I replied in the affirmative. Thereupon the Prophet ﷺ said: ‘I recited four phrases three times after I left you. If… (Muslim 2140, Abū Dāwūd 1503)",
-        "source": "Life With Allah & Dua & Azkar"
+        "source": "Life With Allah & Dua & Azkar",
+        "plantSteps": [
+          {
+            "dhikrId": "adhkar-subhan-adada",
+            "name": "SUBHAANALLAAHI WA BI HAMDIH, 'ADADA KHALQIH, WA RIDAA NAFSIH, WA ZINATA 'ARSHIH, WA MIDAADA KALIMAATIH",
+            "arabic": "سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ ، عَدَدَ خَلْقِهِ ، وَرِضَا نَفْسِهِ ، وَزِنَةَ عَرْشِهِ ، وَمِدَادَ كَلِمَاتِهِ",
+            "meaning": "Allah is free from imperfection and all praise is due to Him, as many times as His creation, His pleasure, the weight of His Throne, and the ink of His words.",
+            "plantStyle": "olive",
+            "transient": true,
+            "count": 3,
+            "syncItemCount": true
+          }
+        ]
       }
     ]
   },
@@ -465,7 +544,14 @@
         "transliteration": "Hasbiya-Allaahu laa ilaaha illaa Huwa, 'alayhi tawakkaltu, wa Huwa Rabbul-'Arshil-'azeem.",
         "translation": "Allah is sufficient for me.\nThere is no god worthy of worship except Him.\nI have placed my trust in Him only and He is the Lord of the Magnificent Throne.",
         "virtue": "Abū al-Dardā’ (raḍiy Allāhu ʿanhu) narrates from the Messenger of Allah ﷺ that he said: “Whoever recites [the above] seven times in the morning and in the evening, Allah will suffice him in everything that concerns him in matters of this world and the next.” (Ibn al-Sunnī 71)",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-hasbi",
+            "count": 7,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "evening-19",
@@ -495,7 +581,19 @@
         "transliteration": "SubhaanAllaahi wa bi hamdih.",
         "translation": "Allah is free from imperfection, and all praise is due to Him.",
         "virtue": "Abū Hurayrah (raḍiy Allāhu ‘anhu) narrates that the Messenger of Allah ﷺ said: “He who recites [the above] in the morning and in the evening 100 times, will not be surpassed on the Day of Judgement by anyone with better deeds except the one who says the same words or more.” (Muslim 2692) Abū Hurayrah (raḍiy Allāhu ‘anhu) narrates that the Messenger of Allah ﷺ said: “Whoever says [the above] 100 times… (Bukhārī 6405)",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "plantSteps": [
+          {
+            "dhikrId": "adhkar-subhanallahi-wabihamdih",
+            "name": "SUBHAANALLAAHI WA BI HAMDIH",
+            "arabic": "سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ",
+            "meaning": "Allah is free from imperfection, and all praise is due to Him.",
+            "plantStyle": "palm",
+            "transient": true,
+            "count": 100,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "evening-22",
@@ -505,7 +603,18 @@
         "transliteration": "Laa ilaaha illaa-Allaah, wahdahu laa shareeka lah, lahul-mulk, wa lahul-hamd, wa Huwa 'alaa kulli shay'in Qadeer.",
         "translation": "There is no god but Allah.\nHe is Alone and He has no partner whatsoever.\nTo Him Alone belong all sovereignty and all praise.\nHe is over all things All-Powerful",
         "virtue": "Abū Hurayrah (raḍiy Allāhu ‘anhu) narrates that the Messenger of Allah ﷺ said: “He who says [the above] 100 times in a day will have a reward equivalent to that of freeing 10 slaves. A 100 good deeds will be recorded to his credit, and a 100 of his sins will be blotted out from his scroll. He will be safeguarded against Shaytān on that day till the evening; and none will surpass him… (Nasā’ī in Sunan al-Kubrā 10410)",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-tahlil-full",
+            "name": "LAA ILAAHA ILLALLAAHU WAHDAHU LAA SHAREEKA LAH, LAHUL-MULKU WA LAHUL-HAMDU WA HUWA 'ALAA KULLI SHAY'IN QADEER",
+            "arabic": "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيْرٌ",
+            "meaning": "There is no god but Allah alone with no partner. To Him belong all sovereignty and praise, and He is over all things All-Powerful.",
+            "plantStyle": "sunflower",
+            "count": 100,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "evening-23",
@@ -515,7 +624,21 @@
         "transliteration": "SubhaanAllaah. Alhamdulillaah, Allaahu akbar.",
         "translation": "Allah is free from imperfection.\nAll praise be to Allah.\nAllah is the Greatest.",
         "virtue": "Amr b. Shu’ayb narrates that from his father who narrates from his grandfather that the Messenger of Allah ﷺ said: “He who says ‘Subhānallāh’ 100 times before sunrise and 100 times before sunset, it will be better than 100 camels. He who says ‘Alhamdullilāh’ 100 times before sunrise and 100 times before sunset, it will be better than 100 horses on which he sends 100 warriors. He who… (Nasā’ī in Sunan al-Kubrā 10657)",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-subhanallah",
+            "count": 33
+          },
+          {
+            "dhikrId": "builtin-alhamdulillah",
+            "count": 33
+          },
+          {
+            "dhikrId": "builtin-allahuakbar",
+            "count": 33
+          }
+        ]
       },
       {
         "id": "evening-24",
@@ -525,7 +648,19 @@
         "transliteration": "Allahumma salli 'alaa Muhammad wa 'alaa aali Muhammad,\nkamaa sallayta 'alaa Ibraaheema wa 'alaa aali Ibraaheem, innaka Hameedun Majeed,\nAllahumma baarik 'alaa Muhammad, wa 'alaa aali Muhammad,\nkamaa baarakta 'alaa Ibraaheema wa 'alaa aali Ibraaheem, innaka Hameedun Majeed.",
         "translation": "O Allah, honour and have mercy upon Muhammad and the family of Muhammad as You have honoured and had mercy upon Ibrāhīm and the family of Ibrāhīm.\nIndeed, You are the Most Praiseworthy, the Most Glorious.\nO Allah, bless Muhammad and the family of Muhammad as You have blessed Ibrāhīm and the family of Ibrāhīm.\nIndeed, You are the Most Praiseworthy, the Most Glorious.",
         "virtue": "Abū al-Dardā (raḍiy Allāhu ʿanhu) narrates that the Messenger of Allah ﷺ said: “Whoever sends ṣalāh upon me 10 times in the morning and 10 times in the evening will receive my intercession.” (Ṭabarānī: al-Muʿjam al-Kabīr 6357)",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "plantSteps": [
+          {
+            "dhikrId": "adhkar-salawat",
+            "name": "ALLAAHUMMA SALLI 'ALAA MUHAMMAD WA 'ALAA AALI MUHAMMAD",
+            "arabic": "اَللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَّعَلَىٰ اٰلِ مُحَمَّدٍ",
+            "meaning": "O Allah, send honor, mercy, and blessings upon Muhammad ﷺ and his family.",
+            "plantStyle": "jasmine",
+            "transient": true,
+            "count": 10,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "evening-25",
@@ -604,7 +739,29 @@
         "transliteration": "SubhaanAllaah (x33),\nAlhamdulillaah (x33),\nAllaahu akbar (x33),\nLaa ilaaha illAllaahu wahdahu laa shareeka lah, lahul-mulku wa lahul-hamd, wa Huwa 'alaa kulli shay'in Qadeer.",
         "translation": "Allah is free from imperfection.\nAll praise be to Allah.\nAllah is the Greatest.\nThere is no god but Allah. He is Alone and He has no partner whatsoever. To Him Alone belong all sovereignty and all praise. He is over all things All-Powerful.",
         "virtue": "Abū Hurayrah (raḍiy Allāhu ‘anhu) narrated that the Messenger of Allah ﷺ said: “He who recites [the above] after every prayer will have all his sins forgiven even if they are as abundant as the foam of the sea.” (Muslim 597) Abū Hurayrah (raḍiy Allāhu ‘anhu) narrated that Abū Dharr said: “O Prophet of Allah, the wealthy people have all the rewards; they pray as we pray; they fast as we fast; and they have surplus…",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-subhanallah",
+            "count": 33
+          },
+          {
+            "dhikrId": "builtin-alhamdulillah",
+            "count": 33
+          },
+          {
+            "dhikrId": "builtin-allahuakbar",
+            "count": 33
+          },
+          {
+            "dhikrId": "builtin-tahlil-full",
+            "name": "LAA ILAAHA ILLALLAAHU WAHDAHU LAA SHAREEKA LAH, LAHUL-MULKU WA LAHUL-HAMDU WA HUWA 'ALAA KULLI SHAY'IN QADEER",
+            "arabic": "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيْرٌ",
+            "meaning": "There is no god but Allah alone with no partner. To Him belong all sovereignty and praise, and He is over all things All-Powerful.",
+            "plantStyle": "sunflower",
+            "count": 1
+          }
+        ]
       },
       {
         "id": "salah-7",
@@ -654,7 +811,21 @@
         "transliteration": "Laa ilaaha illAllaahu wahdahu laa shareeka lah, lahul-mulku wa lahul-hamdu yuhyee wa yumeet, wa Huwa 'alaa kulli shay'in Qadeer.",
         "translation": "There is no god but Allah.\nHe is Alone and He has no partner whatsoever.\nTo Him Alone belong all sovereignty and all praise.\nHe gives life and He gives death.\nHe is over all things All-Powerful.",
         "virtue": "Abū Dharr (raḍiy Allāhu ʿanhā) narrated that the Messenger of Allah ﷺ said: “Whoever says [the above] 10 times after Maghrib and Fajr, whilst sitting in the position of tashahhud and before moving, Allah will write 10 good deeds for him for each time he says it. (Likewise) He will forgive 10 sins and raise 10 stages for him. It will be a shield for him against all repulsive things and he will be… (Aḥmad 17990)",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "prayers": [
+          "Fajr",
+          "Maghrib"
+        ],
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-tahlil-full",
+            "name": "LAA ILAAHA ILLALLAAHU WAHDAHU LAA SHAREEKA LAH, LAHUL-MULKU WA LAHUL-HAMDU YUHYEE WA YUMEET, WA HUWA 'ALAA KULLI SHAY'IN QADEER",
+            "arabic": "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ يُحْيِيْ وَيُمِيْتُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيْرٌ",
+            "meaning": "There is no god but Allah alone with no partner. To Him belong all sovereignty and praise; He gives life and death, and is over all things All-Powerful.",
+            "count": 10,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "salah-12",
@@ -664,7 +835,18 @@
         "transliteration": "Allahumma ajirnee minan naar.",
         "translation": "O Allah, protect me from the Hell-fire.",
         "virtue": "Muslim b. Ḥārith al-Tamīmī (raḍiy Allāhu ‘anhu) narrates that the Messenger of Allah ﷺ secretly said to him: “When you finish Maghrib, say [the above] seven times. If you say that and then die during that night, it will be a protection for you. And after praying Fajr, say the same. If you die on that day, it will be a protection for you.” (Abū Dāwūd 5079)",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "prayers": [
+          "Fajr",
+          "Maghrib"
+        ],
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-ajirni",
+            "count": 7,
+            "syncItemCount": true
+          }
+        ]
       },
       {
         "id": "salah-13",
@@ -674,7 +856,10 @@
         "transliteration": "Allahumma innee as'aluka 'ilman naafi'aa, wa rizqan tayyibaa, wa 'amalan mutaqabbalaa.",
         "translation": "O Allah, I ask You for beneficial knowledge, wholesome sustenance, and deeds which are accepted.",
         "virtue": "Umm Salamah (raḍiy Allāhu ‘anhā) narrated that when the Prophet ﷺ performed the Fajr ṣalāh, he would say [the above], when he said the salām. (Ibn Mājah 925)",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "prayers": [
+          "Fajr"
+        ]
       },
       {
         "id": "salah-14",
@@ -684,7 +869,22 @@
         "transliteration": "Subhaanal-Malikil-Quddoos.",
         "translation": "How perfect is the Sovereign, the Most Holy.",
         "virtue": "Ubayy b. Ka’b (raḍiy Allāhu ‘anhu) narrated that the Messenger of Allah ﷺ used to pray the Witr with three rak’ahs. In the first he would recite: [Sūrah al-A’la] in the second: [Sūrah al-Kafirun], and in the third: [Sūrah al-Ikhlas]. And he would say the Qunūt before bowing, and when he finished he would say [the above], and would raise and extend his voice the third time. (Nasā’ī 1699)",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "prayers": [
+          "Isha"
+        ],
+        "plantSteps": [
+          {
+            "dhikrId": "adhkar-malik-quddoos",
+            "name": "SUBHAANAL-MALIKIL-QUDDOOS",
+            "arabic": "سُبْحَانَ الْمَلِكِ الْقُدُّوْسِ",
+            "meaning": "How perfect is the Sovereign, the Most Holy.",
+            "plantStyle": "cypress",
+            "transient": true,
+            "count": 3,
+            "syncItemCount": true
+          }
+        ]
       }
     ]
   },
@@ -763,7 +963,21 @@
         "transliteration": "SubhaanAllaah.\nAlhamdulillaah,\nAllaahu akbar.",
         "translation": "Allah is free from imperfection.\nAll praise is for Allah.\nAllah is the Greatest.",
         "virtue": "Fātimah (raḍiy Allāhu ‘anhā) came to the Messenger of Allah ﷺ and asked him for a servant. He ﷺ said: “Shall I not tell you of something that is better for you than that? When you go to sleep, say: ‘Subhānallah 33 times, Alhamdulillah 33 times, and Allahu Akbar 34 times.’” (Bukhārī 3705)",
-        "source": "Life With Allah"
+        "source": "Life With Allah",
+        "plantSteps": [
+          {
+            "dhikrId": "builtin-subhanallah",
+            "count": 33
+          },
+          {
+            "dhikrId": "builtin-alhamdulillah",
+            "count": 33
+          },
+          {
+            "dhikrId": "builtin-allahuakbar",
+            "count": 34
+          }
+        ]
       },
       {
         "id": "sleep-8",

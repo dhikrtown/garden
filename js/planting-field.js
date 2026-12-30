@@ -3,11 +3,14 @@
  * juicy tree-pop animation, and goal-reached completion callback.
  */
 (function (global) {
+  let sessionToken = 0;
   let session = {
     active: false,
     dhikr: null,
     target: 33,
     count: 0,
+    contextLabel: "",
+    doneButtonLabel: "+ Add More",
     goldenIndices: new Set()
   };
 
@@ -117,6 +120,12 @@
   function updateSessionHUD() {
     const d = session.dhikr;
     if (!d) return;
+    const ctxEl = document.getElementById("plant-hud-context");
+    if (ctxEl) {
+      ctxEl.textContent = session.contextLabel || "";
+      ctxEl.classList.toggle("hidden", !session.contextLabel);
+    }
+
     const nameEl = document.getElementById("plant-hud-name");
     nameEl.textContent = d.name;
     nameEl.classList.toggle("is-long", d.name.length > 48);
@@ -136,16 +145,19 @@
     if (hint) hint.classList.toggle("hidden", session.count > 0);
     const tapLabel = document.getElementById("plant-tap-btn-label");
     if (tapLabel) {
-      tapLabel.textContent = session.count >= session.target ? "+ Add More" : "Plant +1";
+      tapLabel.textContent = session.count >= session.target ? (session.doneButtonLabel || "+ Add More") : "Plant +1";
     }
   }
 
-  function startSession(dhikr, targetCount) {
+  function startSession(dhikr, targetCount, options = {}) {
+    sessionToken += 1;
     session = {
       active: true,
       dhikr,
       target: Math.max(1, Math.min(1000, Number(targetCount) || dhikr.defaultTarget || 33)),
       count: 0,
+      contextLabel: options?.contextLabel || "",
+      doneButtonLabel: options?.doneButtonLabel || "+ Add More",
       goldenIndices: new Set()
     };
 
@@ -197,7 +209,7 @@
     }
     if (!session.active || session.count >= session.target) return;
 
-    const result = global.DhikrFarmStore.plantOneTree(state, session.dhikr.id);
+    const result = global.DhikrFarmStore.plantOneTree(state, session.dhikr.id, Boolean(session.dhikr?.transient));
     const idx = session.count;
     session.count += 1;
     if (result.goldenUnlocked) session.goldenIndices.add(idx);
@@ -228,17 +240,23 @@
 
     if (session.count >= session.target) {
       session.active = false;
+      const completedToken = sessionToken;
       global.DhikrFarmSound.playMilestone(soundOn);
       global.DhikrFarmSound.haptic("milestone", hapticsOn);
       if (callbacks?.onComplete) {
         const snapshot = { ...session, dhikrTotal: result.dhikrTotal };
-        // Brief beat so the final tree finishes its spring pop before the Goal Reached modal opens!
-        setTimeout(() => callbacks.onComplete(snapshot), 340);
+        // Brief beat so the final tree finishes its spring pop before transitioning!
+        setTimeout(() => {
+          if (completedToken === sessionToken) {
+            callbacks.onComplete(snapshot);
+          }
+        }, 340);
       }
     }
   }
 
   function stopSession() {
+    sessionToken += 1;
     session.active = false;
   }
 
@@ -262,17 +280,11 @@
     }, 120);
   });
 
-  function getSession() {
-    return session;
-  }
-
   global.DhikrPlantingField = {
     startSession,
     extendSession,
     handlePlantTap,
     stopSession,
-    getSession,
-    isAtGoal,
     getSpriteUrl
   };
 })(window);

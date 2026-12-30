@@ -63,7 +63,7 @@
     {
       id: "builtin-tahlil-full",
       name: "LAA ILAAHA ILLALLAHU WAHDAHU LAA SYARIKALAH, LAHUL-MULKU WALAHUL-HAMDU YUHYI WAYUMITU WAHUWA ‘ALAA KULLI SHAI’IN QADIRR",
-      arabic: "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِير",
+      arabic: "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ يُحْيِي وَيُمِيتُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِير",
       meaning: "",
       desc: "There is no god but Allah, the One True. There is no partner for Him. To Him belong all kingdoms and all praise. He gives life and causes death. He is Almighty over all things.",
       defaultTarget: 10,
@@ -159,13 +159,10 @@
   ];
 
   const QURAN_TRANSLATIONS = [
-    { id: "en.itani", name: "Clear Qur'an (Talal Itani — Lewis Voice)" },
-    { id: "en.sahih", name: "Saheeh International (Ibrahim Walk)" },
-    { id: "en.wahiduddin", name: "Wahiduddin Khan (Smooth Modern)" },
-    { id: "en.asad", name: "Muhammad Asad (Literary)" },
-    { id: "en.yusufali", name: "Abdullah Yusuf Ali (Classic)" },
-    { id: "en.pickthall", name: "Marmaduke Pickthall (Concise)" },
-    { id: "en.hilali", name: "Al-Hilali & Muhsin Khan (Detailed)" }
+    { id: "en.itani", name: "Clear Qur'an (Talal Itani)" },
+    { id: "en.sahih", name: "Saheeh International" },
+    { id: "en.yusufali", name: "Abdullah Yusuf Ali" },
+    { id: "en.pickthall", name: "Marmaduke Pickthall" }
   ];
 
   const POPULAR_CITIES = [

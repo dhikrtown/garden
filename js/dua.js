@@ -4,7 +4,6 @@
   let activeCategoryId = "morning";
   let screenView = "board"; // "board" (Daily Quest Overview) | "detail" (Active Adhkar Checklist)
   let reminderIntervalId = null;
-  const remindedSlotsToday = new Set();
 
   function isChecklistCategory(catId) {
     return catId !== "daily" && catId !== "rabbana";
@@ -71,9 +70,11 @@
         salahSlot: null,
         counts: {},
         completedDays: 0,
-        lastCompletedDate: null,
-        reminderEnabled: false
+        lastCompletedDate: null
       };
+    }
+    if ("reminderEnabled" in target.dua) {
+      delete target.dua.reminderEnabled;
     }
     if (!target.dua.counts || typeof target.dua.counts !== "object") {
       target.dua.counts = {};
@@ -87,7 +88,6 @@
       for (const key of Object.keys(target.dua.counts)) {
         if (!key.startsWith("salah-")) delete target.dua.counts[key];
       }
-      remindedSlotsToday.clear();
       dirty = true;
     }
 
@@ -112,17 +112,26 @@
     return Math.max(0, Number(dua?.counts?.[itemId] || 0));
   }
 
-  function getCategoryProgress(catId, state = null) {
+  function getVisibleCategoryItems(catId) {
     const cat = getCategory(catId);
-    if (!cat) return { done: 0, total: 0, anyStarted: false, allDone: false };
+    if (!cat) return [];
+    if (cat.id !== "salah") return cat.items;
+    const prayer = getSalahPeriod()?.prayer;
+    if (!prayer) return cat.items;
+    return cat.items.filter((item) => !Array.isArray(item.prayers) || item.prayers.includes(prayer));
+  }
+
+  function getCategoryProgress(catId, state = null) {
+    const items = getVisibleCategoryItems(catId);
+    if (!items.length) return { done: 0, total: 0, anyStarted: false, allDone: false };
     let done = 0;
     let anyStarted = false;
-    for (const item of cat.items) {
+    for (const item of items) {
       const c = getItemCount(item.id, state);
       if (c > 0) anyStarted = true;
       if (c >= (item.count || 1)) done += 1;
     }
-    const total = cat.items.length;
+    const total = items.length;
     return { done, total, anyStarted, allDone: total > 0 && done >= total };
   }
 
@@ -202,18 +211,7 @@
   }
 
   function syncReminderBell() {
-    const dua = ensureDuaState();
-    const denied = "Notification" in window && Notification.permission === "denied";
-    const on = Boolean(dua?.reminderEnabled) && !denied;
-    const btn = document.getElementById("dua-reminder-toggle");
-    if (btn) {
-      btn.classList.toggle("is-on", on);
-      btn.setAttribute("aria-pressed", String(on));
-      btn.title = on
-        ? "Dua Push Reminders: On (Morning, Evening & Sleep)"
-        : "Turn on Dua Push Reminders";
-      btn.innerHTML = `<span class="material-symbols-rounded mi" aria-hidden="true">${on ? "notifications_active" : "notifications_off"}</span>`;
-    }
+    ensureDuaState();
     const hudBtn = document.getElementById("btn-dua-reminders");
     const hudDot = document.getElementById("hud-dua-dot");
     const rem = getDailyReminderSummary();
@@ -222,10 +220,10 @@
     if (hudBtn) {
       hudBtn.title = rem
         ? `${rem.windowLabel}: ${rem.done}/${rem.total} done today`
-        : "Dua & Adhkar Reminders";
+        : "Dua & Adhkar";
       hudBtn.setAttribute(
         "aria-label",
-        rem ? `Dua reminders — ${rem.windowLabel} ${rem.done} of ${rem.total} done today` : "Dua and Adhkar Reminders"
+        rem ? `Dua and Adhkar — ${rem.windowLabel} ${rem.done} of ${rem.total} done today` : "Open Dua and Adhkar"
       );
     }
   }
@@ -362,19 +360,19 @@
   }
 
   function scrollToNextIncomplete(afterIdx) {
-    const cat = getCategory(activeCategoryId);
+    const items = getVisibleCategoryItems(activeCategoryId);
     const body = document.getElementById("dua-list-body");
-    if (!cat || !body) return;
+    if (!items.length || !body) return;
     let nextIdx = -1;
-    for (let i = afterIdx + 1; i < cat.items.length; i++) {
-      const it = cat.items[i];
+    for (let i = afterIdx + 1; i < items.length; i++) {
+      const it = items[i];
       if (getItemCount(it.id) < (it.count || 1)) {
         nextIdx = i;
         break;
       }
     }
     if (nextIdx < 0) return;
-    const nextEl = document.getElementById(`dua-item-${cat.items[nextIdx].id}`);
+    const nextEl = document.getElementById(`dua-item-${items[nextIdx].id}`);
     if (!nextEl) return;
     const cRect = body.getBoundingClientRect();
     const eRect = nextEl.getBoundingClientRect();
@@ -484,6 +482,112 @@
     if (undoBtn) {
       undoBtn.classList.toggle("hidden", count === 0);
     }
+
+    const plantRow = card.querySelector(".dua-plant-row");
+    if (plantRow) {
+      plantRow.classList.toggle("hidden", done);
+      const plantLbl = plantRow.querySelector(".dua-plant-label");
+      if (plantLbl && !done) {
+        plantLbl.textContent = getPlantButtonLabel(item, count);
+      }
+    }
+  }
+
+  function getPlantButtonLabel(item, currentCount) {
+    const steps = Array.isArray(item.plantSteps) ? item.plantSteps : [];
+    if (!steps.length) return "Plant Dhikr";
+    if (steps.length > 1) {
+      const sum = steps.reduce((acc, s) => acc + (Number(s.count) || 0), 0);
+      return `Plant Dhikr (${sum}×)`;
+    }
+    const target = item.count || steps[0].count || 1;
+    const remaining = Math.max(1, target - Math.max(0, Number(currentCount) || 0));
+    return currentCount > 0 && remaining < target
+      ? `Plant Remaining (${remaining}×)`
+      : `Plant Dhikr (${target}×)`;
+  }
+
+  function launchPlantForItem(itemId) {
+    const cat = getCategory(activeCategoryId);
+    const item = cat?.items?.find((x) => x.id === itemId);
+    if (!cat || !item || !Array.isArray(item.plantSteps) || !item.plantSteps.length) return;
+    const currentCount = getItemCount(item.id);
+    const target = item.count || 1;
+    if (currentCount >= target) return;
+
+    const steps = item.plantSteps.map((s) => {
+      if (item.plantSteps.length === 1 && s.syncItemCount) {
+        return { ...s, target: Math.max(1, target - currentCount) };
+      }
+      return { ...s, target: Math.max(1, Number(s.count) || 1) };
+    });
+
+    global.DhikrFarmSound?.haptic?.("light", appState?.settings?.hapticsEnabled !== false);
+    global.DhikrFarmApp?.beginAdhkarPlantingSession?.({
+      categoryId: cat.id,
+      categoryTitle: cat.title,
+      itemId: item.id,
+      itemTitle: item.title,
+      itemTarget: target,
+      baseItemCount: currentCount,
+      steps
+    });
+  }
+
+  function syncAdhkarItemCount(itemId, count) {
+    const dua = ensureDuaState();
+    if (!dua || !itemId) return;
+    dua.counts[itemId] = Math.max(0, Number(count) || 0);
+    global.DhikrFarmStore?.saveState(appState);
+    syncReminderBell();
+  }
+
+  function returnFromPlanting(catId, itemId, completed, itemTitle) {
+    const dua = ensureDuaState();
+    const cat = getCategory(catId);
+    const item = cat?.items?.find((x) => x.id === itemId);
+    if (completed && dua && item) {
+      dua.counts[item.id] = item.count || 1;
+      const prog = getCategoryProgress(catId);
+      const today = todayStr();
+      if (prog.allDone && dua.lastCompletedDate !== today) {
+        dua.lastCompletedDate = today;
+        dua.completedDays = (Number(dua.completedDays) || 0) + 1;
+      }
+      global.DhikrFarmStore?.saveState(appState);
+    }
+
+    activeCategoryId = catId;
+    screenView = "detail";
+    syncScreenVisibility();
+    renderDetailHeader();
+    renderCards();
+    syncReminderBell();
+
+    const visibleItems = getVisibleCategoryItems(catId);
+    const itemIdx = visibleItems.findIndex((x) => x.id === itemId);
+    if (completed) {
+      const prog = getCategoryProgress(catId);
+      if (prog.allDone) {
+        showDuaToast(`MashaAllah! ${cat?.title || "Adhkar"} completed.`);
+      } else {
+        showDuaToast(`${itemTitle || "Dhikr"} planted & completed!`);
+        if (itemIdx >= 0) {
+          requestAnimationFrame(() => scrollToNextIncomplete(itemIdx));
+        }
+      }
+    } else if (itemIdx >= 0) {
+      const cardEl = document.getElementById(`dua-item-${itemId}`);
+      const body = document.getElementById("dua-list-body");
+      if (cardEl && body) {
+        requestAnimationFrame(() => {
+          const cRect = body.getBoundingClientRect();
+          const eRect = cardEl.getBoundingClientRect();
+          const top = body.scrollTop + (eRect.top - cRect.top) - 12;
+          body.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+        });
+      }
+    }
   }
 
   function renderCards() {
@@ -491,13 +595,15 @@
     const cat = getCategory(activeCategoryId);
     if (!body || !cat) return;
     const checklist = isChecklistCategory(cat.id);
+    const items = getVisibleCategoryItems(cat.id);
 
     body.innerHTML =
-      cat.items
+      items
         .map((item, idx) => {
           const target = item.count || 1;
           const count = checklist ? getItemCount(item.id) : 0;
           const done = checklist && count >= target;
+          const hasPlant = checklist && Array.isArray(item.plantSteps) && item.plantSteps.length > 0;
           const pillHtml = done
             ? `<span class="material-symbols-rounded mi" aria-hidden="true">check_circle</span><span>Done${target > 1 ? ` (${target}×)` : ""}</span>`
             : target > 1
@@ -527,6 +633,18 @@
               <div class="dua-arabic" dir="rtl" lang="ar">${formatLinesHtml(item.arabic)}</div>
               <div class="dua-translit">${formatLinesHtml(item.transliteration)}</div>
               <div class="dua-translation">${formatLinesHtml(item.translation)}</div>
+              ${
+                hasPlant
+                  ? `
+                <div class="dua-plant-row ${done ? "hidden" : ""}">
+                  <button class="sv-btn sv-btn-green btn-with-icon dua-plant-btn" type="button" data-dua-plant="${escapeHtml(item.id)}">
+                    <span class="material-symbols-rounded mi mi-btn" aria-hidden="true">eco</span>
+                    <span class="dua-plant-label">${escapeHtml(getPlantButtonLabel(item, count))}</span>
+                  </button>
+                </div>
+              `
+                  : ""
+              }
               ${
                 item.virtue
                   ? `
@@ -579,6 +697,13 @@
           resetSingleDua(id);
         });
       });
+
+      body.querySelectorAll("[data-dua-plant]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          launchPlantForItem(btn.getAttribute("data-dua-plant"));
+        });
+      });
     }
 
     document.getElementById("dua-footer-back-btn")?.addEventListener("click", () => {
@@ -613,41 +738,6 @@
     return true;
   }
 
-  function checkGentleAdhkarReminder() {
-    const dua = ensureDuaState();
-    if (!dua || !dua.reminderEnabled) return;
-    // Skip local duplicate notification if Cloudflare background Web Push is active
-    if (global.DhikrFarmSalah?.getPushSyncState?.() === "active") return;
-
-    const h = new Date().getHours();
-    let slot = null;
-    if (h >= 5 && h < 9) slot = "morning";
-    else if (h >= 16 && h < 19) slot = "evening";
-    else if (h >= 21 && h < 23) slot = "sleep";
-    if (!slot) return;
-
-    const key = `${todayStr()}-${slot}`;
-    if (remindedSlotsToday.has(key)) return;
-    const prog = getCategoryProgress(slot);
-    if (prog.allDone) {
-      remindedSlotsToday.add(key);
-      return;
-    }
-
-    remindedSlotsToday.add(key);
-    if ("Notification" in window && Notification.permission === "granted") {
-      const cat = getCategory(slot);
-      try {
-        new Notification(`Dhikr Town — ${cat?.title || "Daily Adhkar"}`, {
-          body: `${prog.done}/${prog.total} done today. Tap the cozy house to continue.`,
-          icon: "./assets/icons/icon-192.png",
-          badge: "./assets/icons/badge-96.png",
-          tag: `dua-${key}`
-        });
-      } catch (_) {}
-    }
-  }
-
   function initDuaUI(state) {
     appState = state;
     ensureDuaState(state);
@@ -658,43 +748,6 @@
       showBoard();
     });
     document.getElementById("dua-cat-reset-btn")?.addEventListener("click", resetCategoryToday);
-    document.getElementById("dua-reminder-toggle")?.addEventListener("click", async () => {
-      const dua = ensureDuaState();
-      if (!dua) return;
-      const nextOn = !dua.reminderEnabled;
-      dua.reminderEnabled = nextOn;
-      global.DhikrFarmStore?.saveState(appState);
-      global.DhikrFarmSound?.haptic?.("light", appState?.settings?.hapticsEnabled !== false);
-      syncReminderBell();
-
-      if (!nextOn) {
-        await global.DhikrFarmSalah?.syncWebPushSubscription?.(false);
-        showDuaToast("Dua push reminders turned off.");
-        return;
-      }
-
-      showDuaToast("Connecting Dua push reminders...");
-      const res = await global.DhikrFarmSalah?.syncWebPushSubscription?.(true);
-      const st = res?.state || "error";
-      syncReminderBell();
-
-      if (st === "active") {
-        showDuaToast("Dua push reminders active (Morning, Evening & Sleep)!");
-      } else if (st === "ios-needs-install") {
-        showDuaToast("On iPhone, tap Share → Add to Home Screen to enable lock-screen push alerts.");
-      } else if (st === "denied") {
-        dua.reminderEnabled = false;
-        global.DhikrFarmStore?.saveState(appState);
-        syncReminderBell();
-        showDuaToast("Notifications are blocked in browser settings — allow them to turn on push alerts.");
-      } else if (st === "brave-blocked") {
-        showDuaToast('Enable "Google services for push messaging" in Brave Settings for push alerts.');
-      } else if (st === "unsupported") {
-        showDuaToast("In-app reminders on (this browser does not support background push).");
-      } else {
-        showDuaToast("Saved — reconnect online to finish syncing background push reminders.");
-      }
-    });
 
     // Live check every 60s for prayer rollover, midnight reset & reset countdown updates
     clearInterval(reminderIntervalId);
@@ -712,7 +765,6 @@
           renderCards();
         }
       }
-      checkGentleAdhkarReminder();
     }, 60 * 1000);
   }
 
@@ -746,6 +798,8 @@
     onOpen,
     closeDetailIfOpen,
     getDailyReminderSummary,
-    getCategoryProgress
+    getCategoryProgress,
+    syncAdhkarItemCount,
+    returnFromPlanting
   };
 })(window);
